@@ -48,7 +48,10 @@ class AgentService:
         self,
         message: str,
         thread_id: Optional[str] = None,
-        attachment: Optional[Attachment] = None
+        attachment: Optional[Attachment] = None,
+        customer_id: str = "CUST-501",
+        actor_username: str = "support",
+        actor_role: str = "support",
     ) -> ChatResponse:
         """
         Executes complete pipeline:
@@ -75,13 +78,17 @@ class AgentService:
             content_text += f"\n[ATTACHED EVIDENCE: Customer uploaded photo file '{attachment.filename}' (Asset URL: {attachment.file_url})]"
 
         input_payload = {
-            "messages": [HumanMessage(content=content_text)]
+            "messages": [HumanMessage(content=content_text)],
+            "customer_id": customer_id,
+            "actor_username": actor_username,
+            "actor_role": actor_role,
+            "thread_id": active_thread_id,
         }
         if attachment:
             input_payload["attached_image_url"] = attachment.file_url
             input_payload["damage_photos_received"] = True
 
-        # 3. Execute Graph Stream
+        # 3. Execute Graph Stream synchronously so interrupt() works on Python 3.10
         routed_agent = None
         events = self.graph.stream(
             input_payload,
@@ -91,7 +98,12 @@ class AgentService:
         for event in events:
             for node_name, node_output in event.items():
                 if node_name == "supervisor":
-                    routed_agent = node_output.get("next_agent")
+                    next_target = node_output.get("next_agent")
+                    if next_target == "multi_intent_dispatch":
+                        agents_list = [i["agent"] for i in node_output.get("intents", [])]
+                        routed_agent = "multi_intent:" + ",".join(agents_list)
+                    else:
+                        routed_agent = next_target
 
         # 3. Inspect State Snapshot
         state_snapshot = self.graph.get_state(config)
@@ -105,7 +117,7 @@ class AgentService:
                         thread_id=active_thread_id,
                         status="interrupted",
                         response="Approval required by a Human Support Manager before this refund can proceed.",
-                        routed_agent="refund_agent",
+                        routed_agent=routed_agent or "refund_agent",
                         interrupt_data=interrupt_val,
                         order_id=state_snapshot.values.get("order_id")
                     )
@@ -183,6 +195,38 @@ class AgentService:
             messages=formatted_messages,
             state=state_summary
         )
+
+    def get_pending_refunds(self) -> list[dict]:
+        """
+        Inspects LangGraph checkpointer threads and returns all chat refunds
+        currently paused on a Human-in-the-Loop manager approval interrupt.
+        """
+        checkpointer = getattr(self.graph, "checkpointer", None)
+        storage = getattr(checkpointer, "storage", {}) if checkpointer else {}
+        pending: list[dict] = []
+
+        for tid in list(storage.keys()):
+            config = {"configurable": {"thread_id": tid}}
+            state_snapshot = self.graph.get_state(config)
+            if not state_snapshot.tasks:
+                continue
+            for task in state_snapshot.tasks:
+                if task.interrupts:
+                    interrupt_val = task.interrupts[0].value or {}
+                    amount = interrupt_val.get("amount")
+                    if amount is None:
+                        amount = state_snapshot.values.get("refund_amount", 0.0)
+                    pending.append({
+                        "thread_id": tid,
+                        "order_id": interrupt_val.get("order_id") or state_snapshot.values.get("order_id"),
+                        "amount": amount,
+                        "reason": interrupt_val.get("reason") or state_snapshot.values.get("refund_reason") or "",
+                        "image_url": interrupt_val.get("image_url") or state_snapshot.values.get("attached_image_url"),
+                        "message": interrupt_val.get("message") or "Manager approval required.",
+                    })
+                    break
+
+        return pending
 
 
 # Singleton instance

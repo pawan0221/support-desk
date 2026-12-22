@@ -11,3 +11,8 @@ fastapi>=0.110.0
 uvicorn>=0.28.0
 python-multipart>=0.0.9
 aiofiles>=24.0.0
+
+mcp<2
+langchain-mcp-adapters==0.3.2
+
+reportlab>=4.0.0

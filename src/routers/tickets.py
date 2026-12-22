@@ -7,8 +7,10 @@ Support tickets data and manager resolution router.
 
 import uuid
 from typing import Literal, Optional
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
+
+from src.auth import require_manager
 
 from src.database import get_db, SupportTicket, RefundRecord, Order
 from src.schemas.ticket import TicketResponse
@@ -24,13 +26,13 @@ class ResolveTicketRequest(BaseModel):
 
 
 @router.get("", response_model=list[TicketResponse])
-def get_tickets():
-    """Lists all support tickets from PostgreSQL database."""
+def get_tickets(_manager: str = Depends(require_manager)):
+    """Lists all support tickets from database (manager-only)."""
     return data_service.get_tickets()
 
 
 @router.post("/{ticket_id}/resolve", response_model=TicketResponse)
-def resolve_ticket(ticket_id: str, request: ResolveTicketRequest):
+def resolve_ticket(ticket_id: str, request: ResolveTicketRequest, _manager: str = Depends(require_manager)):
     """
     Manager endpoint to review and resolve an inspection/escalation ticket.
     If approved, records refund authorization and marks ticket resolved.
@@ -47,6 +49,12 @@ def resolve_ticket(ticket_id: str, request: ResolveTicketRequest):
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
                     detail=f"Ticket '{clean_id}' not found in database."
+                )
+
+            if (ticket.status or "").strip().lower().startswith("resolved"):
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=f"Ticket '{clean_id}' has already been decided ({ticket.status})."
                 )
 
             ticket.status = resolved_status
@@ -72,6 +80,12 @@ def resolve_ticket(ticket_id: str, request: ResolveTicketRequest):
     except Exception as e:
         # Fallback in-memory update
         if clean_id in SUPPORT_TICKETS:
+            existing_status = str(SUPPORT_TICKETS[clean_id].get("status", "")).strip().lower()
+            if existing_status.startswith("resolved"):
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=f"Ticket '{clean_id}' has already been decided ({SUPPORT_TICKETS[clean_id].get('status')})."
+                )
             SUPPORT_TICKETS[clean_id]["status"] = resolved_status
             return TicketResponse(**SUPPORT_TICKETS[clean_id])
         raise HTTPException(

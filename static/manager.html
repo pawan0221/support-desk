@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manager Portal - SupportDesk</title>
+  <script>
+    (function () {
+      var saved = localStorage.getItem('sd_theme_v2');
+      document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light';
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/vendor/lucide.min.js"></script>
+  <script src="/static/vendor/chart.umd.min.js"></script>
+  <script src="/static/ui.js"></script>
+</head>
+<body class="app-shell">
+  <div class="mobile-backdrop" id="managerMobileBackdrop"></div>
+
+  <!-- MANAGER SIDEBAR -->
+  <aside class="sidebar" id="managerSidebar" aria-label="Manager navigation">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+      <div class="brand">
+        <div class="brand-mark">SD</div>
+        <div>
+          <div class="brand-title">SupportDesk</div>
+          <div class="brand-subtitle">Manager Portal</div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-ghost btn-icon mobile-only" aria-label="Close navigation" onclick="mgrSidebar.close()">
+        <i data-lucide="x" class="icon"></i>
+      </button>
+    </div>
+
+    <div>
+      <div class="sidebar-section-label">Operations</div>
+      <nav class="nav-list">
+        <button type="button" class="nav-item active" id="navDashboard" onclick="switchView('dashboard')">
+          <span class="nav-item-label"><i data-lucide="layout-dashboard" class="icon-sm"></i><span>Dashboard</span></span>
+          <span class="badge badge-blue" id="navUrgentBadge">Live</span>
+        </button>
+        <button type="button" class="nav-item" id="navPending" onclick="switchView('pending')">
+          <span class="nav-item-label"><i data-lucide="inbox" class="icon-sm"></i><span>Approval Queue</span></span>
+          <span class="badge badge-amber" id="navPendingCount">0</span>
+        </button>
+        <button type="button" class="nav-item" id="navTickets" onclick="switchView('tickets')">
+          <span class="nav-item-label"><i data-lucide="ticket" class="icon-sm"></i><span>Tickets</span></span>
+          <span class="badge badge-slate" id="navTicketsCount">0</span>
+        </button>
+        <button type="button" class="nav-item" id="navHistory" onclick="switchView('history')">
+          <span class="nav-item-label"><i data-lucide="history" class="icon-sm"></i><span>History</span></span>
+          <span class="badge badge-slate" id="navHistoryCount">0</span>
+        </button>
+        <button type="button" class="nav-item" id="navCallbacks" onclick="switchView('callbacks')">
+          <span class="nav-item-label"><i data-lucide="phone-call" class="icon-sm"></i><span>Callbacks</span></span>
+          <span class="badge badge-slate" id="navCallbacksCount">0</span>
+        </button>
+        <button type="button" class="nav-item" id="navReports" onclick="switchView('reports')">
+          <span class="nav-item-label"><i data-lucide="file-bar-chart" class="icon-sm"></i><span>Reports</span></span>
+          <span class="badge badge-slate">CSV/PDF</span>
+        </button>
+        <button type="button" class="nav-item" id="navCopilot" onclick="switchView('copilot')">
+          <span class="nav-item-label"><i data-lucide="sparkles" class="icon-sm"></i><span>Manager Copilot</span></span>
+          <span class="badge badge-green">Read-Only</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="card" style="padding:12px; background:var(--bg-subtle); font-size:12px;">
+      <div class="sidebar-section-label" style="margin-bottom:6px;">Shortcuts</div>
+      <div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span class="muted">Command menu</span><span class="kbd">Ctrl+K</span></div>
+      <div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span class="muted">Navigate rows</span><span class="kbd">J / K</span></div>
+      <div style="display:flex; justify-content:space-between;"><span class="muted">Focus search</span><span class="kbd">/</span></div>
+    </div>
+
+    <div class="sidebar-footer">
+      <a href="/support">Support Chat</a>
+      <a href="/docs" target="_blank" rel="noopener">API Docs</a>
+    </div>
+  </aside>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="main-area">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="btn btn-secondary btn-icon mobile-only" id="btnMgrMenu" aria-label="Open menu">
+          <i data-lucide="menu" class="icon"></i>
+        </button>
+        <span class="topbar-title" id="viewTitle">Executive Dashboard</span>
+        <span class="badge badge-blue hide-phone" id="signedInUser">Checking session...</span>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-secondary btn-sm hide-phone" onclick="openCommandPalette()" data-tooltip="Quick jump (Ctrl+K)">
+          <i data-lucide="search" class="icon-sm"></i>
+          <span>Search</span>
+          <span class="kbd">Ctrl+K</span>
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnRefresh" onclick="refreshAll()">
+          <i data-lucide="refresh-cw" class="icon-sm"></i>
+          <span class="hide-phone">Refresh</span>
+        </button>
+        <button type="button" class="btn btn-secondary btn-icon" id="themeToggleManager" aria-label="Toggle theme"></button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="switchAccount()">Switch account</button>
+        <button type="button" class="btn btn-danger-outline btn-sm" onclick="logoutManager()">Logout</button>
+      </div>
+    </header>
+
+    <div class="manager-content">
+      <div id="statusBanner" class="alert" role="status"></div>
+
+      <!-- 1. DASHBOARD VIEW -->
+      <section id="dashboardWorkspace" style="display:flex; flex-direction:column; gap:18px;">
+        <div class="kpi-grid-4" aria-label="Summary metrics">
+          <div class="card kpi-card">
+            <div class="kpi-top">
+              <div style="display:flex; align-items:center; gap:9px;">
+                <span class="kpi-icon-pill kpi-icon-amber"><i data-lucide="clock" class="icon-sm"></i></span>
+                <span class="kpi-label">Pending Decisions</span>
+              </div>
+              <span class="kpi-trend badge badge-amber" id="trendPending">Queue</span>
+            </div>
+            <div class="kpi-value" id="kpiPending">0</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="kpi-top">
+              <div style="display:flex; align-items:center; gap:9px;">
+                <span class="kpi-icon-pill kpi-icon-green"><i data-lucide="trending-up" class="icon-sm"></i></span>
+                <span class="kpi-label">Approved Refunds</span>
+              </div>
+              <span class="kpi-trend badge badge-green" id="trendApproved">0%</span>
+            </div>
+            <div class="kpi-value" id="kpiApproved" style="color:var(--green);">0</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="kpi-top">
+              <div style="display:flex; align-items:center; gap:9px;">
+                <span class="kpi-icon-pill kpi-icon-red"><i data-lucide="trending-down" class="icon-sm"></i></span>
+                <span class="kpi-label">Rejected Requests</span>
+              </div>
+              <span class="kpi-trend badge badge-red">Policy</span>
+            </div>
+            <div class="kpi-value" id="kpiRejected" style="color:var(--red);">0</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="kpi-top">
+              <div style="display:flex; align-items:center; gap:9px;">
+                <span class="kpi-icon-pill kpi-icon-blue"><i data-lucide="activity" class="icon-sm"></i></span>
+                <span class="kpi-label">Open Support Tickets</span>
+              </div>
+              <span class="kpi-trend badge badge-blue" id="trendTickets">Active</span>
+            </div>
+            <div class="kpi-value" id="kpiOpenTickets">0</div>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="card chart-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <strong style="font-size:14px;">Refund Activity Over Time</strong>
+                <div class="muted" style="font-size:12px;">Volume &amp; dollar totals across recorded dates</div>
+              </div>
+              <span class="badge badge-slate">Local Chart</span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="chartRefundsOverTime" aria-label="Refunds over time chart"></canvas>
+            </div>
+          </div>
+
+          <div class="card chart-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <strong style="font-size:14px;">Tickets by Status</strong>
+                <div class="muted" style="font-size:12px;">Open vs Pending vs Resolved</div>
+              </div>
+              <span class="badge badge-slate">Distribution</span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="chartTicketsByStatus" aria-label="Tickets by status chart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <div class="toolbar-bar">
+            <div>
+              <strong style="font-size:14px;">Urgent Items Requiring Attention</strong>
+              <span class="muted" style="margin-left:8px;">High-risk refunds ($100+) and Urgent/High priority tickets</span>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="switchView('pending')">Open Full Queue</button>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Reference</th>
+                  <th>Type</th>
+                  <th>Order</th>
+                  <th>Amount</th>
+                  <th>Risk / Priority</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="urgentTableBody">
+                <tr><td colspan="6"><div class="skeleton" style="height:28px;"></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. QUEUE / TICKETS / HISTORY VIEW -->
+      <section id="queueWorkspace" style="display:none; flex-direction:column; gap:16px;">
+        <div class="card table-card">
+          <div class="toolbar-bar">
+            <div>
+              <strong id="tableHeading" style="font-size:14px;">Requests Requiring Decision</strong>
+              <span class="muted" id="tableCountText" style="margin-left:8px;">0 items</span>
+            </div>
+            <div class="toolbar-controls">
+              <div class="input-icon-wrap" style="width:210px;">
+                <i data-lucide="search" class="icon-sm input-icon"></i>
+                <input type="text" class="input input-sm" id="queueSearchInput" placeholder="Search ID, order, reason..." oninput="renderCurrentView()" aria-label="Search requests">
+              </div>
+              <select class="input input-sm" id="queueFilterSelect" style="width:140px;" onchange="renderCurrentView()" aria-label="Filter requests">
+                <option value="all">All Risks &amp; Types</option>
+                <option value="High">High Risk</option>
+                <option value="Medium">Medium Risk</option>
+                <option value="Low">Low Risk</option>
+                <option value="chat_refund">Chat Refunds</option>
+                <option value="ticket">Tickets</option>
+              </select>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="resetQueueFilters()">Reset</button>
+            </div>
+          </div>
+
+          <div style="overflow-x:auto;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="sortable-th" onclick="toggleSort('ref')">Reference</th>
+                  <th class="sortable-th" onclick="toggleSort('typeLabel')">Type</th>
+                  <th class="sortable-th" onclick="toggleSort('order_id')">Order</th>
+                  <th class="sortable-th" onclick="toggleSort('amount')">Amount</th>
+                  <th class="sortable-th" onclick="toggleSort('riskScore')">Risk</th>
+                  <th class="sortable-th" onclick="toggleSort('status')">Status</th>
+                </tr>
+              </thead>
+              <tbody id="requestsTableBody">
+                <tr><td colspan="6"><div class="skeleton" style="height:36px;"></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. REPORTS VIEW -->
+      <section id="reportsWorkspace" style="display:none; flex-direction:column; gap:18px;">
+        <div class="card report-toolbar">
+          <div class="report-toolbar-top">
+            <div class="report-type-tabs" role="tablist" aria-label="Report type">
+              <button type="button" class="segmented-tab active" id="repTabRefunds" onclick="selectReportType('refunds')">Refunds</button>
+              <button type="button" class="segmented-tab" id="repTabTickets" onclick="selectReportType('tickets')">Tickets</button>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" id="btnDownloadCsv" onclick="downloadReport('csv')">
+                <i data-lucide="file-spreadsheet" class="icon-sm"></i>
+                <span>Download CSV</span>
+              </button>
+              <button type="button" class="btn btn-primary btn-sm" id="btnDownloadPdf" onclick="downloadReport('pdf')">
+                <i data-lucide="file-down" class="icon-sm"></i>
+                <span>Download PDF</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="filter-grid">
+            <div class="field">
+              <label for="repFromDate">From Date</label>
+              <input class="input" id="repFromDate" type="date">
+            </div>
+            <div class="field">
+              <label for="repToDate">To Date</label>
+              <input class="input" id="repToDate" type="date">
+            </div>
+            <div class="field">
+              <label for="repStatus">Status</label>
+              <select class="input" id="repStatus"></select>
+            </div>
+            <div class="field" id="repPriorityWrap" style="display:none;">
+              <label for="repPriority">Priority</label>
+              <select class="input" id="repPriority">
+                <option value="all">All Priorities</option>
+                <option value="Low">Low</option>
+                <option value="Medium">Medium</option>
+                <option value="High">High</option>
+                <option value="Urgent">Urgent</option>
+              </select>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn btn-primary btn-sm" style="flex:1;" onclick="loadReportPreview()">Apply Filters</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="resetReportFilters()">Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="reportNotice" class="alert"></div>
+
+        <div class="kpi-grid-4" id="reportSummaryGrid" aria-label="Report summary"></div>
+
+        <div class="card table-card">
+          <div class="toolbar-bar">
+            <strong id="reportPreviewHeading" style="font-size:14px;">Refunds Preview (First 20 Rows)</strong>
+            <span class="muted" id="reportRowCount">0 total rows</span>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="data-table">
+              <thead id="reportTableHead"></thead>
+              <tbody id="reportTableBody">
+                <tr><td><div class="skeleton" style="height:28px;"></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. MANAGER COPILOT VIEW -->
+      <section id="copilotWorkspace" style="display:none;">
+        <div class="card copilot-card">
+          <div class="toolbar-bar">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <i data-lucide="sparkles" class="icon-sm" style="color:var(--accent);"></i>
+              <strong style="font-size:14px;">Manager Copilot</strong>
+              <span class="badge badge-green">Read-Only MCP</span>
+            </div>
+            <span class="muted" style="font-size:12px;">Connected strictly to read-only Manager MCP tools (`8002`)</span>
+          </div>
+
+          <div class="copilot-feed" id="copilotFeed">
+            <div class="msg-row bot">
+              <div class="avatar avatar-bot">AI</div>
+              <div>
+                <div class="bubble bubble-bot">
+                  Ask me about pending refunds, risk scores, overdue SLA tickets, or customer history summaries (masked &amp; read-only).
+                </div>
+                <div class="bubble-meta"><span class="badge badge-slate">Ready</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="chat-composer" style="padding:12px 16px;">
+            <div class="chip-bar">
+              <button type="button" class="chip-btn" onclick="sendCopilot('What refunds are currently pending and what are their risk scores?')">Pending &amp; Risks</button>
+              <button type="button" class="chip-btn" onclick="sendCopilot('Give me current refund stats and overdue ticket counts.')">Refund Stats</button>
+              <button type="button" class="chip-btn" onclick="sendCopilot('Are there any overdue support tickets?')">Overdue Tickets</button>
+              <button type="button" class="chip-btn" onclick="sendCopilot('Show customer history for CUST-501.')">CUST-501 History</button>
+            </div>
+            <form id="copilotForm" class="composer-form">
+              <input type="text" class="composer-input" id="copilotInput" placeholder="Ask Manager Copilot about refunds, risks, SLA tickets, or customer history..." autocomplete="off">
+              <button type="submit" class="btn btn-primary btn-sm" id="btnCopilotSend">
+                <i data-lucide="send" class="icon-sm"></i>
+                <span>Ask</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. CALLBACKS VIEW -->
+      <section id="callbacksWorkspace" style="display:none; flex-direction:column; gap:16px;">
+        <div class="card table-card">
+          <div class="toolbar-bar">
+            <div>
+              <strong style="font-size:14px;">Scheduled Callbacks</strong>
+              <span class="muted" id="callbacksCountText" style="margin-left:8px;">0 bookings</span>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="refreshAll()">Refresh</button>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Booking ID</th>
+                  <th>Customer</th>
+                  <th>Order</th>
+                  <th>Slot (UTC)</th>
+                  <th>Phone</th>
+                  <th>Topic</th>
+                  <th>Provider</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="callbacksTableBody">
+                <tr><td colspan="8"><div class="empty-state" style="padding:20px;"><div class="muted">No callbacks scheduled yet.</div></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- SLIDE-OVER DETAIL DRAWER -->
+  <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeDetailDrawer()"></div>
+  <aside class="drawer" id="detailDrawer" role="dialog" aria-modal="true" aria-label="Request details drawer">
+    <div class="drawer-header">
+      <div>
+        <div class="muted" id="drawerSubtitle" style="font-size:11px; text-transform:uppercase; font-weight:700;">Inspection</div>
+        <h2 class="mono" id="drawerTitle" style="font-size:16px;">Request</h2>
+      </div>
+      <button type="button" class="btn btn-ghost btn-icon" onclick="closeDetailDrawer()" aria-label="Close drawer">
+        <i data-lucide="x" class="icon"></i>
+      </button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+    <div class="drawer-footer" id="drawerFooter" style="display:none;"></div>
+  </aside>
+
+  <!-- COMMAND PALETTE (CTRL+K) -->
+  <div class="modal-backdrop" id="cmdBackdrop" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div class="modal cmd-modal">
+      <div class="cmd-input-row">
+        <i data-lucide="search" class="icon-sm" style="color:var(--text-muted);"></i>
+        <input type="text" class="cmd-input" id="cmdSearchInput" placeholder="Jump to section, toggle theme, or search reference / order ID..." aria-label="Command search">
+        <span class="kbd">Esc</span>
+      </div>
+      <div class="cmd-list" id="cmdList"></div>
+    </div>
+  </div>
+
+  <script>
+    const ui = window.SupportDeskUI;
+
+    ui.initThemeToggle('themeToggleManager');
+    const mgrSidebar = ui.initMobileSidebar('managerSidebar', 'btnMgrMenu', 'managerMobileBackdrop');
+    ui.refreshIcons();
+
+    let currentView = 'dashboard';
+    let selectedKey = null;
+    let drawerItem = null;
+    let sortField = 'riskScore';
+    let sortDir = 'desc';
+    let refundsChart = null;
+    let ticketsChart = null;
+    let copilotHistory = [];
+    let pendingCommits = new Map();
+
+    let storeData = {
+      pendingData: { paused_refunds: [], damaged_tickets: [], counts: { pending: 0, approved: 0, rejected: 0 } },
+      allTickets: [],
+      allOrders: [],
+      allCallbacks: [],
+      historyData: { counts: { pending: 0, approved: 0, rejected: 0 }, refunds: [], resolved_tickets: [] }
+    };
+
+    function formatAmount(amount) {
+      return typeof amount === 'number' ? `$${amount.toFixed(2)}` : 'N/A';
+    }
+
+    function statusBadge(status) {
+      const s = (status || '').toLowerCase();
+      if (s.includes('approved')) return `<span class="badge badge-green">${ui.escapeHtml(status)}</span>`;
+      if (s.includes('rejected')) return `<span class="badge badge-red">${ui.escapeHtml(status)}</span>`;
+      if (s.includes('pending') || s.includes('open') || s.includes('queued')) return `<span class="badge badge-amber">${ui.escapeHtml(status)}</span>`;
+      return `<span class="badge badge-slate">${ui.escapeHtml(status || 'Unknown')}</span>`;
+    }
+
+    function computeClientRisk(row) {
+      let score = 0;
+      const amt = Number(row.amount || 0);
+      if (amt >= 100) score += 30;
+      if (amt >= 200) score += 20;
+      if (row.image_url) score += 15;
+      if ((row.priority || '').toLowerCase() === 'urgent' || (row.priority || '').toLowerCase() === 'high') score += 20;
+      const level = score >= 50 ? 'High' : (score >= 25 ? 'Medium' : 'Low');
+      return { score, level };
+    }
+
+    function riskBadge(level) {
+      const cls = level === 'High' ? 'badge-red' : (level === 'Medium' ? 'badge-amber' : 'badge-green');
+      return `<span class="badge ${cls}">${ui.escapeHtml(level)} Risk</span>`;
+    }
+
+    function showBanner(text, kind) {
+      const el = document.getElementById('statusBanner');
+      if (!text) { el.style.display = 'none'; return; }
+      el.className = 'alert ' + (kind === 'ok' ? 'alert-success' : 'alert-error');
+      el.innerText = text;
+      el.style.display = 'flex';
+    }
+
+    async function logoutAndGoLogin() {
+      try { await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }); } catch (_) {}
+      window.location.href = '/login';
+    }
+    function switchAccount() { logoutAndGoLogin(); }
+    function logoutManager() { logoutAndGoLogin(); }
+
+    function switchView(view) {
+      currentView = view;
+      mgrSidebar.close();
+
+      const navMap = {
+        dashboard: 'navDashboard',
+        pending: 'navPending',
+        tickets: 'navTickets',
+        history: 'navHistory',
+        callbacks: 'navCallbacks',
+        reports: 'navReports',
+        copilot: 'navCopilot'
+      };
+      Object.entries(navMap).forEach(([k, id]) => {
+        document.getElementById(id).classList.toggle('active', k === view);
+      });
+
+      document.getElementById('dashboardWorkspace').style.display = view === 'dashboard' ? 'flex' : 'none';
+      document.getElementById('queueWorkspace').style.display = (view === 'pending' || view === 'tickets' || view === 'history') ? 'flex' : 'none';
+      document.getElementById('callbacksWorkspace').style.display = view === 'callbacks' ? 'flex' : 'none';
+      document.getElementById('reportsWorkspace').style.display = view === 'reports' ? 'flex' : 'none';
+      document.getElementById('copilotWorkspace').style.display = view === 'copilot' ? 'block' : 'none';
+
+      const titles = {
+        dashboard: ['Executive Dashboard', ''],
+        pending: ['Approval Queue', 'Requests Requiring Decision'],
+        tickets: ['All Support Tickets', 'Support Ticket Queue'],
+        history: ['Decision History', 'Completed Refunds & Resolved Tickets'],
+        callbacks: ['Callbacks', 'Scheduled Customer Phone Callbacks'],
+        reports: ['Manager Reports', 'Report Preview'],
+        copilot: ['Manager Copilot', 'Read-Only MCP Assistant']
+      };
+      document.getElementById('viewTitle').innerText = titles[view][0];
+      if (titles[view][1] && document.getElementById('tableHeading')) {
+        document.getElementById('tableHeading').innerText = titles[view][1];
+      }
+
+      if (view === 'dashboard') {
+        renderDashboard();
+      } else if (view === 'callbacks') {
+        renderCallbacksView();
+      } else if (view === 'reports') {
+        loadReportPreview();
+      } else if (view !== 'copilot') {
+        renderCurrentView();
+      }
+      ui.refreshIcons();
+    }
+
+    async function initManagerPortal() {
+      try {
+        const meRes = await fetch('/api/auth/me', { credentials: 'same-origin' });
+        if (meRes.status === 401) { window.location.href = '/login'; return; }
+        const me = await meRes.json();
+        if (me.role !== 'manager') {
+          showBanner('Access denied: manager role required.', 'err');
+          return;
+        }
+        document.getElementById('signedInUser').innerText = `${me.username} (${me.role})`;
+        await refreshAll();
+      } catch (err) {
+        showBanner('Failed to initialize session: ' + err.message, 'err');
+      }
+    }
+
+    async function refreshAll() {
+      if (currentView === 'reports') {
+        await loadReportPreview();
+        return;
+      }
+      const btn = document.getElementById('btnRefresh');
+      btn.disabled = true;
+
+      try {
+        const [pRes, tRes, hRes, oRes, cbRes] = await Promise.all([
+          fetch('/api/manager/pending', { credentials: 'same-origin' }),
+          fetch('/api/tickets', { credentials: 'same-origin' }),
+          fetch('/api/manager/history', { credentials: 'same-origin' }),
+          fetch('/api/orders', { credentials: 'same-origin' }),
+          fetch('/api/callbacks', { credentials: 'same-origin' })
+        ]);
+
+        if ([pRes, tRes, hRes, oRes, cbRes].some((r) => r.status === 401)) {
+          window.location.href = '/login';
+          return;
+        }
+        if (!pRes.ok || !tRes.ok || !hRes.ok) {
+          showBanner('Access denied or failed to load manager data.', 'err');
+          return;
+        }
+
+        storeData.pendingData = await pRes.json();
+        storeData.allTickets = await tRes.json();
+        storeData.historyData = await hRes.json();
+        storeData.allOrders = oRes.ok ? await oRes.json() : [];
+        storeData.allCallbacks = cbRes.ok ? ((await cbRes.json()).callbacks || []) : [];
+
+        updateSummaryAndBadges();
+        renderDashboard();
+        if (currentView === 'callbacks') {
+          renderCallbacksView();
+        } else if (currentView === 'pending' || currentView === 'tickets' || currentView === 'history') {
+          renderCurrentView();
+        }
+      } catch (err) {
+        showBanner('Failed to load data: ' + err.message, 'err');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function updateSummaryAndBadges() {
+      const counts = storeData.pendingData.counts || storeData.historyData.counts || { pending: 0, approved: 0, rejected: 0 };
+      const decided = (counts.approved || 0) + (counts.rejected || 0);
+      const rate = decided ? Math.round((counts.approved / decided) * 100) : 0;
+      const openTickets = (storeData.allTickets || []).filter((t) => !(t.status || '').toLowerCase().startsWith('resolved')).length;
+
+      document.getElementById('kpiPending').innerText = counts.pending ?? 0;
+      document.getElementById('kpiApproved').innerText = counts.approved ?? 0;
+      document.getElementById('kpiRejected').innerText = counts.rejected ?? 0;
+      document.getElementById('kpiOpenTickets').innerText = openTickets;
+      document.getElementById('trendApproved').innerText = `${rate}% rate`;
+      document.getElementById('trendTickets').innerText = `${openTickets} open`;
+
+      const pendingLen = (storeData.pendingData.paused_refunds || []).length + (storeData.pendingData.damaged_tickets || []).length;
+      const ticketsLen = (storeData.allTickets || []).length;
+      const historyLen = (storeData.historyData.refunds || []).length + (storeData.historyData.resolved_tickets || []).length;
+
+      document.getElementById('navPendingCount').innerText = pendingLen;
+      document.getElementById('navTicketsCount').innerText = ticketsLen;
+      document.getElementById('navHistoryCount').innerText = historyLen;
+      document.getElementById('navCallbacksCount').innerText = (storeData.allCallbacks || []).length;
+      document.getElementById('navUrgentBadge').innerText = pendingLen > 0 ? `${pendingLen} Open` : 'Clear';
+    }
+
+    function renderCallbacksView() {
+      const tbody = document.getElementById('callbacksTableBody');
+      const countEl = document.getElementById('callbacksCountText');
+      const rows = storeData.allCallbacks || [];
+      countEl.innerText = `${rows.length} booking${rows.length === 1 ? '' : 's'}`;
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state" style="padding:20px;"><div class="muted">No callbacks scheduled yet.</div></div></td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.map((cb) => `
+        <tr style="cursor:default;">
+          <td class="mono" style="font-weight:600; color:var(--accent);">${ui.escapeHtml(cb.booking_id)}</td>
+          <td class="mono">${ui.escapeHtml(cb.customer_id)}</td>
+          <td class="mono">${ui.escapeHtml(cb.order_id || 'N/A')}</td>
+          <td class="mono">${ui.escapeHtml(cb.scheduled_for)} ${ui.escapeHtml(cb.timezone || 'UTC')}</td>
+          <td class="mono">${ui.escapeHtml(cb.phone_masked)}</td>
+          <td>${ui.escapeHtml(cb.topic)}</td>
+          <td><span class="badge badge-slate">${ui.escapeHtml(cb.provider)}</span></td>
+          <td>${statusBadge(cb.status)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function buildRowsForView(viewName) {
+      const view = viewName || currentView;
+      const ordersById = Object.fromEntries((storeData.allOrders || []).map((o) => [o.order_id, o]));
+      let rows = [];
+
+      if (view === 'pending') {
+        (storeData.pendingData.paused_refunds || []).forEach((r) => {
+          const item = {
+            key: `refund:${r.thread_id}`,
+            kind: 'chat_refund',
+            ref: r.thread_id,
+            typeLabel: 'Chat Refund',
+            order_id: r.order_id || 'N/A',
+            customer_id: r.customer_id || ordersById[r.order_id]?.customer_id || 'CUST-501',
+            amount: r.amount,
+            status: 'Pending Approval',
+            reason: r.reason || r.message,
+            image_url: r.image_url,
+            created_at: null,
+            canDecide: true
+          };
+          const risk = computeClientRisk(item);
+          item.riskScore = risk.score;
+          item.riskLevel = risk.level;
+          rows.push(item);
+        });
+        (storeData.pendingData.damaged_tickets || []).forEach((t) => {
+          const item = {
+            key: `ticket:${t.ticket_id}`,
+            kind: 'ticket',
+            ref: t.ticket_id,
+            typeLabel: 'Damaged Ticket',
+            order_id: t.order_id || 'N/A',
+            customer_id: ordersById[t.order_id]?.customer_id || 'CUST-501',
+            amount: t.amount,
+            status: t.status,
+            reason: t.reason,
+            category: t.category,
+            priority: t.priority,
+            image_url: t.image_url,
+            created_at: t.created_at,
+            canDecide: true
+          };
+          const risk = computeClientRisk(item);
+          item.riskScore = risk.score;
+          item.riskLevel = risk.level;
+          rows.push(item);
+        });
+        return rows;
+      }
+
+      if (view === 'tickets') {
+        return (storeData.allTickets || []).slice().reverse().map((t) => {
+          const resolved = (t.status || '').toLowerCase().startsWith('resolved');
+          const ord = ordersById[t.order_id];
+          const item = {
+            key: `ticket:${t.ticket_id}`,
+            kind: 'ticket',
+            ref: t.ticket_id,
+            typeLabel: t.category || 'Ticket',
+            order_id: t.order_id || 'N/A',
+            customer_id: t.customer_id || ord?.customer_id || 'CUST-501',
+            amount: ord ? ord.total_amount : null,
+            status: t.status,
+            reason: t.summary,
+            category: t.category,
+            priority: t.priority,
+            image_url: t.image_url,
+            created_at: t.created_at,
+            canDecide: !resolved
+          };
+          const risk = computeClientRisk(item);
+          item.riskScore = risk.score;
+          item.riskLevel = risk.level;
+          return item;
+        });
+      }
+
+      const histRows = [];
+      (storeData.historyData.refunds || []).forEach((r) => {
+        const item = {
+          key: `hist-refund:${r.refund_id}`,
+          kind: 'history_refund',
+          ref: r.refund_id,
+          typeLabel: 'Refund Record',
+          order_id: r.order_id || 'N/A',
+          customer_id: ordersById[r.order_id]?.customer_id || 'CUST-501',
+          amount: r.amount,
+          status: r.status,
+          reason: r.reason || '',
+          feedback: r.manager_feedback || '',
+          created_at: r.created_at,
+          canDecide: false
+        };
+        const risk = computeClientRisk(item);
+        item.riskScore = risk.score;
+        item.riskLevel = risk.level;
+        histRows.push(item);
+      });
+      (storeData.historyData.resolved_tickets || []).forEach((t) => {
+        const item = {
+          key: `hist-ticket:${t.ticket_id}`,
+          kind: 'history_ticket',
+          ref: t.ticket_id,
+          typeLabel: 'Resolved Ticket',
+          order_id: t.order_id || 'N/A',
+          customer_id: ordersById[t.order_id]?.customer_id || 'CUST-501',
+          amount: t.amount,
+          status: t.status,
+          reason: t.reason,
+          category: t.category,
+          priority: t.priority,
+          image_url: t.image_url,
+          created_at: t.created_at,
+          canDecide: false
+        };
+        const risk = computeClientRisk(item);
+        item.riskScore = risk.score;
+        item.riskLevel = risk.level;
+        histRows.push(item);
+      });
+      return histRows;
+    }
+
+    function renderDashboard() {
+      // Urgent table
+      const pendingRows = buildRowsForView('pending');
+      const ticketRows = buildRowsForView('tickets').filter((t) => t.canDecide);
+      const urgent = [...pendingRows, ...ticketRows]
+        .filter((item, idx, arr) => arr.findIndex((x) => x.key === item.key) === idx)
+        .filter((item) => item.riskLevel === 'High' || (item.amount || 0) >= 100 || ['High', 'Urgent'].includes(item.priority))
+        .slice(0, 6);
+
+      const urgentBody = document.getElementById('urgentTableBody');
+      if (urgent.length === 0) {
+        urgentBody.innerHTML = '<tr><td colspan="6"><div class="empty-state" style="padding:20px;"><div class="muted">No urgent items at the moment.</div></div></td></tr>';
+      } else {
+        urgentBody.innerHTML = '';
+        urgent.forEach((row) => {
+          const tr = document.createElement('tr');
+          tr.onclick = () => openDetailDrawer(row);
+          tr.innerHTML = `
+            <td class="mono" style="font-weight:600; color:var(--accent);">${ui.escapeHtml(row.ref)}</td>
+            <td>${ui.escapeHtml(row.typeLabel)}</td>
+            <td class="mono">${ui.escapeHtml(row.order_id)}</td>
+            <td class="tabular">${formatAmount(row.amount)}</td>
+            <td>${riskBadge(row.riskLevel)}</td>
+            <td>${statusBadge(row.status)}</td>
+          `;
+          urgentBody.appendChild(tr);
+        });
+      }
+
+      renderDashboardCharts();
+    }
+
+    function renderDashboardCharts() {
+      if (typeof window.Chart === 'undefined') return;
+      const cs = getComputedStyle(document.documentElement);
+      const textColor = cs.getPropertyValue('--text-secondary').trim() || '#475569';
+      const gridColor = cs.getPropertyValue('--border').trim() || '#e2e8f0';
+      const accentColor = cs.getPropertyValue('--accent').trim() || '#2563eb';
+      const greenColor = cs.getPropertyValue('--green').trim() || '#059669';
+      const amberColor = cs.getPropertyValue('--amber').trim() || '#b45309';
+
+      // Refunds by day
+      const dayBuckets = {};
+      (storeData.historyData.refunds || []).forEach((r) => {
+        const d = r.created_at ? r.created_at.slice(0, 10) : 'Today';
+        dayBuckets[d] = (dayBuckets[d] || 0) + Number(r.amount || 0);
+      });
+      if ((storeData.pendingData.paused_refunds || []).length > 0) {
+        const pendingSum = storeData.pendingData.paused_refunds.reduce((s, r) => s + Number(r.amount || 0), 0);
+        dayBuckets['Pending Now'] = (dayBuckets['Pending Now'] || 0) + pendingSum;
+      }
+      const labels = Object.keys(dayBuckets);
+      const values = labels.map((l) => dayBuckets[l]);
+
+      if (refundsChart) refundsChart.destroy();
+      refundsChart = new Chart(document.getElementById('chartRefundsOverTime'), {
+        type: 'bar',
+        data: {
+          labels: labels.length ? labels : ['No Data'],
+          datasets: [{
+            label: 'Refund Amount ($)',
+            data: values.length ? values : [0],
+            backgroundColor: accentColor,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: textColor }, grid: { display: false } },
+            y: { ticks: { color: textColor }, grid: { color: gridColor } }
+          }
+        }
+      });
+
+      // Tickets by status
+      let openCnt = 0, pendingCnt = 0, resolvedCnt = 0;
+      (storeData.allTickets || []).forEach((t) => {
+        const s = (t.status || '').toLowerCase();
+        if (s.startsWith('resolved')) resolvedCnt++;
+        else if (s.includes('pending')) pendingCnt++;
+        else openCnt++;
+      });
+
+      if (ticketsChart) ticketsChart.destroy();
+      ticketsChart = new Chart(document.getElementById('chartTicketsByStatus'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Open', 'Pending Coupon', 'Resolved'],
+          datasets: [{
+            data: [openCnt, pendingCnt, resolvedCnt],
+            backgroundColor: [amberColor, accentColor, greenColor],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '66%',
+          plugins: {
+            legend: { position: 'bottom', labels: { color: textColor, boxWidth: 12 } }
+          }
+        }
+      });
+    }
+
+    window.addEventListener('sd-theme-change', () => {
+      if (currentView === 'dashboard') renderDashboardCharts();
+    });
+
+    function toggleSort(field) {
+      if (sortField === field) {
+        sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+      } else {
+        sortField = field;
+        sortDir = field === 'amount' || field === 'riskScore' ? 'desc' : 'asc';
+      }
+      renderCurrentView();
+    }
+
+    function resetQueueFilters() {
+      const prevSearch = document.getElementById('queueSearchInput').value;
+      const prevFilter = document.getElementById('queueFilterSelect').value;
+      document.getElementById('queueSearchInput').value = '';
+      document.getElementById('queueFilterSelect').value = 'all';
+      renderCurrentView();
+      ui.showToast('Filters reset.', {
+        type: 'info',
+        undoLabel: 'Undo',
+        onUndo: () => {
+          document.getElementById('queueSearchInput').value = prevSearch;
+          document.getElementById('queueFilterSelect').value = prevFilter;
+          renderCurrentView();
+        }
+      });
+    }
+
+    function getFilteredSortedRows() {
+      let rows = buildRowsForView();
+      const q = (document.getElementById('queueSearchInput')?.value || '').trim().toLowerCase();
+      const f = document.getElementById('queueFilterSelect')?.value || 'all';
+
+      if (q) {
+        rows = rows.filter((r) =>
+          `${r.ref} ${r.order_id} ${r.typeLabel} ${r.reason || ''} ${r.status}`.toLowerCase().includes(q)
+        );
+      }
+      if (f !== 'all') {
+        if (f === 'High' || f === 'Medium' || f === 'Low') {
+          rows = rows.filter((r) => r.riskLevel === f);
+        } else {
+          rows = rows.filter((r) => r.kind === f);
+        }
+      }
+
+      rows.sort((a, b) => {
+        let va = a[sortField] ?? '';
+        let vb = b[sortField] ?? '';
+        if (typeof va === 'number' || typeof vb === 'number') {
+          va = Number(va || 0);
+          vb = Number(vb || 0);
+          return sortDir === 'asc' ? va - vb : vb - va;
+        }
+        return sortDir === 'asc'
+          ? String(va).localeCompare(String(vb))
+          : String(vb).localeCompare(String(va));
+      });
+      return rows;
+    }
+
+    function renderCurrentView() {
+      const rows = getFilteredSortedRows();
+      const tbody = document.getElementById('requestsTableBody');
+      document.getElementById('tableCountText').innerText = `${rows.length} item${rows.length === 1 ? '' : 's'}`;
+
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="empty-state-icon"><i data-lucide="inbox" class="icon"></i></div><div>No matching items found.</div></div></td></tr>';
+        ui.refreshIcons();
+        return;
+      }
+
+      if (!selectedKey || !rows.some((r) => r.key === selectedKey)) {
+        selectedKey = rows[0].key;
+      }
+
+      tbody.innerHTML = '';
+      rows.forEach((row) => {
+        const tr = document.createElement('tr');
+        if (row.key === selectedKey) tr.className = 'selected';
+        tr.onclick = () => {
+          selectedKey = row.key;
+          renderCurrentView();
+          openDetailDrawer(row);
+        };
+        tr.innerHTML = `
+          <td class="mono" style="font-weight:600; color:var(--accent);">${ui.escapeHtml(row.ref)}</td>
+          <td>${ui.escapeHtml(row.typeLabel)}</td>
+          <td class="mono">${ui.escapeHtml(row.order_id)}</td>
+          <td class="tabular">${formatAmount(row.amount)}</td>
+          <td>${riskBadge(row.riskLevel)}</td>
+          <td>${statusBadge(row.status)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function openDetailDrawer(item) {
+      drawerItem = item;
+      document.getElementById('drawerSubtitle').innerText = item.typeLabel;
+      document.getElementById('drawerTitle').innerText = item.ref;
+
+      const orderObj = (storeData.allOrders || []).find((o) => o.order_id === item.order_id);
+      const custOrders = (storeData.allOrders || []).filter((o) => o.customer_id === item.customer_id);
+      const custRefunds = (storeData.historyData.refunds || []).filter((r) =>
+        custOrders.some((o) => o.order_id === r.order_id) || r.order_id === item.order_id
+      );
+
+      const timelineItems = [];
+      if (orderObj) timelineItems.push(`Order ${orderObj.order_id} (${orderObj.status}) via ${orderObj.carrier}`);
+      timelineItems.push(`${item.typeLabel} ${item.ref} opened (${item.created_at ? item.created_at.slice(0, 16).replace('T', ' ') : 'Active session'})`);
+      if (!item.canDecide) timelineItems.push(`Recorded decision: ${item.status}`);
+
+      const isPendingCommit = pendingCommits.has(item.key);
+
+      document.getElementById('drawerBody').innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          ${riskBadge(item.riskLevel || 'Low')}
+          ${statusBadge(isPendingCommit ? 'Queued to Submit...' : item.status)}
+        </div>
+
+        <div>
+          <div class="detail-row"><span class="muted">Order ID</span><strong class="mono">${ui.escapeHtml(item.order_id)}</strong></div>
+          <div class="detail-row"><span class="muted">Amount</span><strong class="tabular">${formatAmount(item.amount)}</strong></div>
+          <div class="detail-row"><span class="muted">Customer Account</span><span class="mono">${ui.escapeHtml(item.customer_id || 'CUST-501')}</span></div>
+          ${item.priority ? `<div class="detail-row"><span class="muted">Priority</span><strong>${ui.escapeHtml(item.priority)}</strong></div>` : ''}
+        </div>
+
+        <div>
+          <div class="sidebar-section-label">Reason / Summary</div>
+          <div class="card" style="padding:10px; background:var(--bg-subtle); font-size:13px;">${ui.escapeHtml(item.reason || 'No reason provided.')}</div>
+        </div>
+
+        ${item.image_url ? `
+          <div>
+            <div class="sidebar-section-label">Photo Evidence (Click to zoom)</div>
+            <div class="detail-photo">
+              <img src="${ui.escapeHtml(item.image_url)}" alt="Photo evidence" loading="lazy" onclick="ui.openPhotoLightbox('${ui.escapeHtml(item.image_url)}', '${ui.escapeHtml(item.ref)} Evidence')">
+            </div>
+          </div>
+        ` : ''}
+
+        <div>
+          <div class="sidebar-section-label">Customer History Snapshot</div>
+          <div class="card" style="padding:10px; background:var(--bg-subtle); font-size:12.5px;">
+            <div><strong>${custOrders.length}</strong> orders on account · <strong>${custRefunds.length}</strong> recorded refunds</div>
+            ${orderObj ? `<div class="muted" style="margin-top:4px;">Items: ${ui.escapeHtml((orderObj.items || []).join(', '))}</div>` : ''}
+          </div>
+        </div>
+
+        <div>
+          <div class="sidebar-section-label">Event Timeline</div>
+          <div class="event-timeline">
+            ${timelineItems.map((ev) => `<div class="event-item">${ui.escapeHtml(ev)}</div>`).join('')}
+          </div>
+        </div>
+
+        ${item.feedback ? `
+          <div>
+            <div class="sidebar-section-label">Manager Notes</div>
+            <div style="font-size:13px; color:var(--text-secondary);">${ui.escapeHtml(item.feedback)}</div>
+          </div>
+        ` : ''}
+
+        ${item.canDecide ? `
+          <div class="field" style="margin-bottom:0;">
+            <label for="detailComment">Manager Comment</label>
+            <textarea class="textarea" id="detailComment" placeholder="Enter approval or rejection notes..."></textarea>
+          </div>
+        ` : ''}
+      `;
+
+      const footer = document.getElementById('drawerFooter');
+      if (item.canDecide && !isPendingCommit) {
+        footer.style.display = 'flex';
+        footer.innerHTML = `
+          <button type="button" class="btn btn-success" style="flex:1;" onclick="triggerDecisionWithConfirm('approve')">
+            <i data-lucide="check" class="icon-sm"></i><span>Approve (A)</span>
+          </button>
+          <button type="button" class="btn btn-danger" style="flex:1;" onclick="triggerDecisionWithConfirm('reject')">
+            <i data-lucide="x" class="icon-sm"></i><span>Reject (R)</span>
+          </button>
+        `;
+      } else {
+        footer.style.display = 'none';
+        footer.innerHTML = '';
+      }
+
+      document.getElementById('drawerBackdrop').classList.add('open');
+      document.getElementById('detailDrawer').classList.add('open');
+      ui.refreshIcons();
+    }
+
+    function closeDetailDrawer() {
+      document.getElementById('drawerBackdrop').classList.remove('open');
+      document.getElementById('detailDrawer').classList.remove('open');
+      drawerItem = null;
+    }
+
+    async function triggerDecisionWithConfirm(action) {
+      if (!drawerItem || !drawerItem.canDecide) return;
+      const item = drawerItem;
+      const comment = (document.getElementById('detailComment')?.value || '').trim();
+      const confirmed = await ui.openConfirmModal({
+        title: `${action === 'approve' ? 'Approve' : 'Reject'} ${item.ref}?`,
+        message: `Confirm ${action} decision for ${item.order_id} (${formatAmount(item.amount)}). You will have 5 seconds to undo after confirming.`,
+        confirmLabel: action === 'approve' ? 'Confirm Approve' : 'Confirm Reject',
+        variant: action === 'approve' ? 'success' : 'danger'
+      });
+      if (!confirmed) return;
+
+      closeDetailDrawer();
+      scheduleCommitWithUndo(item, action, comment);
+    }
+
+    function scheduleCommitWithUndo(item, action, feedback) {
+      const key = item.key;
+      const timerId = setTimeout(async () => {
+        pendingCommits.delete(key);
+        await commitDecision(item, action, feedback);
+      }, 5000);
+
+      pendingCommits.set(key, timerId);
+      ui.showToast(`${item.ref} marked for ${action}. Committing in 5s...`, {
+        type: 'warning',
+        durationMs: 5000,
+        undoLabel: 'Undo',
+        onUndo: () => {
+          clearTimeout(timerId);
+          pendingCommits.delete(key);
+          ui.showToast(`Cancelled ${action} for ${item.ref}.`, { type: 'info' });
+          renderCurrentView();
+        }
+      });
+    }
+
+    async function commitDecision(item, action, feedback) {
+      const url = item.kind === 'chat_refund'
+        ? '/api/resume'
+        : `/api/tickets/${encodeURIComponent(item.ref)}/resolve`;
+      const payload = item.kind === 'chat_refund'
+        ? { thread_id: item.ref, action, feedback }
+        : { action, feedback };
+
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.status === 401) { window.location.href = '/login'; return; }
+        const data = await res.json();
+        if (!res.ok) {
+          ui.showToast(data.detail || `Failed (${res.status})`, { type: 'error' });
+          await refreshAll();
+          return;
+        }
+        ui.showToast(`${item.ref} ${action === 'approve' ? 'approved' : 'rejected'} successfully.`, { type: 'success' });
+        selectedKey = null;
+        await refreshAll();
+      } catch (err) {
+        ui.showToast('Request failed: ' + err.message, { type: 'error' });
+      }
+    }
+
+    // --- REPORTS LOGIC (Preserves existing contract) ---
+    let activeReportType = 'refunds';
+
+    function populateStatusOptions(type) {
+      const sel = document.getElementById('repStatus');
+      const opts = type === 'refunds'
+        ? [
+            ['all', 'All Statuses'],
+            ['approved', 'Approved'],
+            ['auto_approved', 'Auto-Approved'],
+            ['rejected', 'Rejected'],
+            ['pending_approval', 'Pending Approval']
+          ]
+        : [
+            ['all', 'All Statuses'],
+            ['open', 'Open'],
+            ['resolved', 'Resolved']
+          ];
+      sel.innerHTML = opts.map(([v, label]) => `<option value="${v}">${label}</option>`).join('');
+    }
+
+    function selectReportType(type) {
+      activeReportType = type;
+      document.getElementById('repTabRefunds').classList.toggle('active', type === 'refunds');
+      document.getElementById('repTabTickets').classList.toggle('active', type === 'tickets');
+      document.getElementById('repPriorityWrap').style.display = type === 'tickets' ? 'block' : 'none';
+      document.getElementById('repPriority').value = 'all';
+      populateStatusOptions(type);
+      loadReportPreview();
+    }
+
+    function resetReportFilters() {
+      document.getElementById('repFromDate').value = '';
+      document.getElementById('repToDate').value = '';
+      populateStatusOptions(activeReportType);
+      document.getElementById('repPriority').value = 'all';
+      loadReportPreview();
+    }
+
+    function buildReportQuery(fmt) {
+      const params = new URLSearchParams();
+      const fromVal = document.getElementById('repFromDate').value;
+      const toVal = document.getElementById('repToDate').value;
+      const statusVal = document.getElementById('repStatus').value;
+      const priorityVal = document.getElementById('repPriority').value;
+      if (fromVal) params.set('from', fromVal);
+      if (toVal) params.set('to', toVal);
+      if (statusVal && statusVal !== 'all') params.set('status', statusVal);
+      if (activeReportType === 'tickets' && priorityVal && priorityVal !== 'all') {
+        params.set('priority', priorityVal);
+      }
+      params.set('format', fmt);
+      return `/api/manager/reports/${encodeURIComponent(activeReportType)}?${params.toString()}`;
+    }
+
+    function showReportNotice(text, kind) {
+      const el = document.getElementById('reportNotice');
+      if (!text) { el.style.display = 'none'; el.innerText = ''; return; }
+      el.className = 'alert ' + (kind === 'warn' ? 'alert-warning' : 'alert-error');
+      el.innerText = text;
+      el.style.display = 'flex';
+    }
+
+    async function loadReportPreview() {
+      const tbody = document.getElementById('reportTableBody');
+      const thead = document.getElementById('reportTableHead');
+      const summaryEl = document.getElementById('reportSummaryGrid');
+      const countEl = document.getElementById('reportRowCount');
+      const headingEl = document.getElementById('reportPreviewHeading');
+
+      showReportNotice('', 'warn');
+      headingEl.innerText = activeReportType === 'refunds'
+        ? 'Refunds Preview (First 20 Rows)'
+        : 'Tickets Preview (First 20 Rows)';
+      tbody.innerHTML = '<tr><td colspan="7"><div class="skeleton" style="height:28px;"></div></td></tr>';
+
+      try {
+        const res = await fetch(buildReportQuery('json'), { credentials: 'same-origin' });
+        if (res.status === 401) { window.location.href = '/login'; return; }
+        const data = await res.json();
+        if (!res.ok) {
+          showReportNotice(data.detail || `Failed to load report (${res.status})`, 'err');
+          tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state">Unable to load report preview.</div></td></tr>';
+          summaryEl.innerHTML = '';
+          countEl.innerText = '0 total rows';
+          return;
+        }
+
+        renderReportSummary(data.report_type, data.summary || {});
+        countEl.innerText = `Showing ${data.preview_count} of ${data.total_count} total row${data.total_count === 1 ? '' : 's'}`;
+        if (data.truncated) {
+          showReportNotice(`This query matches ${data.total_count} rows. Downloads are limited to ${data.max_rows} rows.`, 'warn');
+        }
+
+        const cols = data.columns || [];
+        thead.innerHTML = '<tr>' + cols.map((c) => `<th>${ui.escapeHtml(c)}</th>`).join('') + '</tr>';
+
+        const rows = data.rows || [];
+        if (rows.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="${cols.length || 1}"><div class="empty-state">No records found for the selected filters.</div></td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = '';
+        rows.forEach((row) => {
+          const tr = document.createElement('tr');
+          tr.style.cursor = 'default';
+          tr.innerHTML = row.map((cell, idx) => {
+            const text = cell === null || cell === undefined ? '' : String(cell);
+            if (idx === 0 || idx === 1) return `<td class="mono">${ui.escapeHtml(text)}</td>`;
+            if (activeReportType === 'refunds' && idx === 2) return `<td class="tabular">$${ui.escapeHtml(text)}</td>`;
+            if ((activeReportType === 'refunds' && idx === 3) || (activeReportType === 'tickets' && idx === 4)) {
+              return `<td>${statusBadge(text)}</td>`;
+            }
+            return `<td>${ui.escapeHtml(text)}</td>`;
+          }).join('');
+          tbody.appendChild(tr);
+        });
+      } catch (err) {
+        showReportNotice('Network error loading report: ' + err.message, 'err');
+      }
+    }
+
+    function renderReportSummary(reportType, summary) {
+      const grid = document.getElementById('reportSummaryGrid');
+      const cards = reportType === 'refunds'
+        ? [
+            ['Total Refunds', summary.total_refunds ?? 0, 'var(--text-main)'],
+            ['Total Amount', `$${Number(summary.total_amount ?? 0).toFixed(2)}`, 'var(--accent)'],
+            ['Approved', summary.approved ?? 0, 'var(--green)'],
+            ['Rejected', summary.rejected ?? 0, 'var(--red)']
+          ]
+        : [
+            ['Total Tickets', summary.total ?? 0, 'var(--text-main)'],
+            ['Open', summary.open ?? 0, 'var(--amber)'],
+            ['Resolved', summary.resolved ?? 0, 'var(--green)']
+          ];
+
+      grid.innerHTML = cards.map(([label, val, color]) => `
+        <div class="card kpi-card">
+          <div class="kpi-label">${ui.escapeHtml(label)}</div>
+          <div class="kpi-value" style="color:${color};">${ui.escapeHtml(val)}</div>
+        </div>
+      `).join('');
+    }
+
+    async function downloadReport(fmt) {
+      const btnId = fmt === 'csv' ? 'btnDownloadCsv' : 'btnDownloadPdf';
+      const btn = document.getElementById(btnId);
+      btn.disabled = true;
+
+      try {
+        const res = await fetch(buildReportQuery(fmt), { credentials: 'same-origin' });
+        if (res.status === 401) { window.location.href = '/login'; return; }
+        if (!res.ok) {
+          let errMsg = `Download failed (${res.status})`;
+          try { const j = await res.json(); if (j.detail) errMsg = j.detail; } catch (_) {}
+          showReportNotice(errMsg, 'err');
+          return;
+        }
+        const truncated = res.headers.get('X-Report-Truncated') === 'true';
+        const totalCount = res.headers.get('X-Report-Total-Count');
+        if (truncated) {
+          showReportNotice(`Download completed, but output was cut to 5,000 rows out of ${totalCount} matching rows.`, 'warn');
+        }
+        const disp = res.headers.get('Content-Disposition') || '';
+        const match = disp.match(/filename="([^"]+)"/);
+        const filename = match ? match[1] : `${activeReportType}_report.${fmt}`;
+
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        ui.showToast(`Downloaded ${filename}`, { type: 'success' });
+      } catch (err) {
+        showReportNotice('Download error: ' + err.message, 'err');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // --- MANAGER COPILOT ---
+    function appendCopilotMsg(role, text, toolsCalled) {
+      const feed = document.getElementById('copilotFeed');
+      const row = document.createElement('div');
+      row.className = `msg-row ${role === 'user' ? 'user' : 'bot'}`;
+      const badges = (toolsCalled || []).map((t) => `<span class="badge badge-blue mono">${ui.escapeHtml(t)}</span>`).join('');
+      row.innerHTML = `
+        <div class="avatar ${role === 'user' ? 'avatar-user' : 'avatar-bot'}">${role === 'user' ? 'M' : 'AI'}</div>
+        <div>
+          <div class="bubble ${role === 'user' ? 'bubble-user' : 'bubble-bot'}">
+            ${role === 'user' ? ui.escapeHtml(text) : ui.renderSafeMarkdown(text)}
+          </div>
+          ${badges ? `<div class="bubble-meta">${badges}</div>` : ''}
+        </div>
+      `;
+      feed.appendChild(row);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    async function sendCopilot(text) {
+      const input = document.getElementById('copilotInput');
+      const prompt = (text || input.value).trim();
+      if (!prompt) return;
+      input.value = '';
+
+      appendCopilotMsg('user', prompt, []);
+      const btn = document.getElementById('btnCopilotSend');
+      btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/manager/copilot', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: prompt, history: copilotHistory })
+        });
+        if (res.status === 401) { window.location.href = '/login'; return; }
+        const data = await res.json();
+        if (!res.ok) {
+          appendCopilotMsg('assistant', data.detail || `Error (${res.status})`, []);
+          return;
+        }
+        copilotHistory.push({ role: 'user', content: prompt }, { role: 'assistant', content: data.response });
+        appendCopilotMsg('assistant', data.response, data.tools_called || []);
+      } catch (err) {
+        appendCopilotMsg('assistant', 'Copilot connection error: ' + err.message, []);
+      } finally {
+        btn.disabled = false;
+        input.focus();
+      }
+    }
+
+    document.getElementById('copilotForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      sendCopilot();
+    });
+
+    // --- COMMAND PALETTE (CTRL+K) ---
+    function openCommandPalette() {
+      const backdrop = document.getElementById('cmdBackdrop');
+      backdrop.classList.add('open');
+      const input = document.getElementById('cmdSearchInput');
+      input.value = '';
+      renderCommandResults('');
+      input.focus();
+    }
+
+    function closeCommandPalette() {
+      document.getElementById('cmdBackdrop').classList.remove('open');
+    }
+
+    function buildCommandActions() {
+      const actions = [
+        { label: 'Go to Dashboard', kbd: 'View', run: () => switchView('dashboard') },
+        { label: 'Go to Approval Queue', kbd: 'View', run: () => switchView('pending') },
+        { label: 'Go to All Tickets', kbd: 'View', run: () => switchView('tickets') },
+        { label: 'Go to Decision History', kbd: 'View', run: () => switchView('history') },
+        { label: 'Go to Callbacks', kbd: 'View', run: () => switchView('callbacks') },
+        { label: 'Go to Reports (CSV / PDF)', kbd: 'View', run: () => switchView('reports') },
+        { label: 'Open Manager Copilot (Read-Only MCP)', kbd: 'AI', run: () => switchView('copilot') },
+        { label: 'Toggle Light / Dark Theme', kbd: 'Theme', run: () => document.getElementById('themeToggleManager').click() },
+        { label: 'Refresh All Queues', kbd: 'Action', run: () => refreshAll() },
+      ];
+      buildRowsForView('pending').forEach((r) => {
+        actions.push({
+          label: `Inspect ${r.ref} (${r.order_id} · ${formatAmount(r.amount)})`,
+          kbd: r.riskLevel,
+          run: () => { switchView('pending'); openDetailDrawer(r); }
+        });
+      });
+      (storeData.allTickets || []).slice(0, 8).forEach((t) => {
+        actions.push({
+          label: `Ticket ${t.ticket_id} — ${(t.summary || '').slice(0, 38)}`,
+          kbd: t.priority || 'Ticket',
+          run: () => {
+            switchView('tickets');
+            const match = buildRowsForView('tickets').find((x) => x.ref === t.ticket_id);
+            if (match) openDetailDrawer(match);
+          }
+        });
+      });
+      return actions;
+    }
+
+    function renderCommandResults(query) {
+      const listEl = document.getElementById('cmdList');
+      const q = (query || '').trim().toLowerCase();
+      const items = buildCommandActions().filter((a) => !q || a.label.toLowerCase().includes(q));
+      if (items.length === 0) {
+        listEl.innerHTML = '<div class="muted" style="padding:16px; text-align:center;">No matching commands.</div>';
+        return;
+      }
+      listEl.innerHTML = '';
+      items.slice(0, 10).forEach((act, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `cmd-item${idx === 0 ? ' active' : ''}`;
+        btn.innerHTML = `<span>${ui.escapeHtml(act.label)}</span><span class="badge badge-slate">${ui.escapeHtml(act.kbd)}</span>`;
+        btn.onclick = () => {
+          closeCommandPalette();
+          act.run();
+        };
+        listEl.appendChild(btn);
+      });
+    }
+
+    document.getElementById('cmdSearchInput').addEventListener('input', (e) => renderCommandResults(e.target.value));
+    document.getElementById('cmdBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'cmdBackdrop') closeCommandPalette();
+    });
+
+    // Global Keyboard Shortcuts
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (document.getElementById('cmdBackdrop').classList.contains('open')) closeCommandPalette();
+        else openCommandPalette();
+        return;
+      }
+      if (e.key === 'Escape') {
+        closeCommandPalette();
+        closeDetailDrawer();
+        return;
+      }
+      const tag = (document.activeElement?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+      if (e.key === '/' && (currentView === 'pending' || currentView === 'tickets' || currentView === 'history')) {
+        e.preventDefault();
+        document.getElementById('queueSearchInput').focus();
+      } else if (drawerItem && drawerItem.canDecide && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        triggerDecisionWithConfirm('approve');
+      } else if (drawerItem && drawerItem.canDecide && e.key.toLowerCase() === 'r') {
+        e.preventDefault();
+        triggerDecisionWithConfirm('reject');
+      } else if ((e.key.toLowerCase() === 'j' || e.key.toLowerCase() === 'k') && ['pending', 'tickets', 'history'].includes(currentView)) {
+        const rows = getFilteredSortedRows();
+        if (!rows.length) return;
+        const curIdx = rows.findIndex((r) => r.key === selectedKey);
+        const nextIdx = e.key.toLowerCase() === 'j' ? Math.min(rows.length - 1, curIdx + 1) : Math.max(0, curIdx - 1);
+        selectedKey = rows[nextIdx].key;
+        renderCurrentView();
+      } else if (e.key === 'Enter' && selectedKey && ['pending', 'tickets', 'history'].includes(currentView) && !drawerItem) {
+        const match = getFilteredSortedRows().find((r) => r.key === selectedKey);
+        if (match) openDetailDrawer(match);
+      }
+    });
+
+    populateStatusOptions('refunds');
+    initManagerPortal();
+  </script>
+</body>
+</html>

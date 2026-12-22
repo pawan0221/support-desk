@@ -32,6 +32,9 @@ class AgentState(TypedDict):
     next_agent: Optional[str]
     
     customer_id: Optional[str]
+    actor_username: Optional[str]
+    actor_role: Optional[str]
+    thread_id: Optional[str]
     order_id: Optional[str]
     
     is_damaged: Optional[bool]
@@ -46,3 +49,7 @@ class AgentState(TypedDict):
     human_feedback: Optional[str]
     
     ticket_id: Optional[str]
+
+    intents: Optional[list[dict]]
+    agent_outputs: Optional[dict[str, str]]
+    pending_refund_in_multi: Optional[bool]

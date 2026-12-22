@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In - SupportDesk</title>
+  <script>
+    (function () {
+      var saved = localStorage.getItem('sd_theme_v2');
+      document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light';
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/vendor/lucide.min.js"></script>
+  <script src="/static/ui.js"></script>
+</head>
+<body class="auth-split">
+  <!-- LEFT PRODUCT SHOWCASE -->
+  <aside class="auth-showcase" aria-label="SupportDesk product overview">
+    <div class="brand">
+      <div class="brand-mark">SD</div>
+      <div>
+        <div class="brand-title">SupportDesk</div>
+        <div class="brand-subtitle">Customer Operations Platform</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="auth-pitch">
+        <span class="badge badge-blue" style="margin-bottom:12px;">MCP-Backed Operations</span>
+        <h1>Fast, accountable customer support and refund governance.</h1>
+        <p>Resolve order inquiries with grounded tools, track carrier delays in real time, and route high-value refunds for manager sign-off.</p>
+      </div>
+
+      <div class="auth-illustration" style="margin-top:24px;" aria-hidden="true">
+        <svg viewBox="0 0 380 150" width="100%" height="auto" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="8" y="16" width="104" height="118" rx="10" fill="var(--bg-card)" stroke="var(--border-strong)"/>
+          <rect x="20" y="30" width="52" height="8" rx="4" fill="var(--accent)"/>
+          <rect x="20" y="48" width="76" height="6" rx="3" fill="var(--border-strong)"/>
+          <rect x="20" y="62" width="64" height="6" rx="3" fill="var(--border)"/>
+          <rect x="20" y="88" width="80" height="28" rx="6" fill="var(--accent-soft)" stroke="var(--accent-border)"/>
+
+          <path d="M118 75H136" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="127" cy="75" r="3" fill="var(--accent)"/>
+
+          <rect x="142" y="16" width="104" height="118" rx="10" fill="var(--bg-card)" stroke="var(--border-strong)"/>
+          <rect x="154" y="30" width="44" height="8" rx="4" fill="var(--green)"/>
+          <rect x="154" y="48" width="80" height="18" rx="5" fill="var(--green-soft)"/>
+          <rect x="154" y="76" width="80" height="18" rx="5" fill="var(--amber-soft)"/>
+          <rect x="154" y="104" width="68" height="14" rx="4" fill="var(--bg-subtle)"/>
+
+          <path d="M252 75H270" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="261" cy="75" r="3" fill="var(--accent)"/>
+
+          <rect x="276" y="16" width="96" height="118" rx="10" fill="var(--bg-card)" stroke="var(--border-strong)"/>
+          <circle cx="324" cy="48" r="14" fill="var(--accent-soft)" stroke="var(--accent-border)"/>
+          <path d="M318 48L322 52L331 43" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="292" y="74" width="64" height="8" rx="4" fill="var(--border-strong)"/>
+          <rect x="292" y="92" width="64" height="24" rx="6" fill="var(--green)" opacity="0.9"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="auth-features">
+      <div class="auth-feature-item">
+        <div class="auth-feature-icon"><i data-lucide="shield-check" class="icon-sm"></i></div>
+        <span>Role-scoped session cookies and server-verified customer ownership</span>
+      </div>
+      <div class="auth-feature-item">
+        <div class="auth-feature-icon"><i data-lucide="git-branch" class="icon-sm"></i></div>
+        <span>Deterministic refund rules in Python with manager audit trail</span>
+      </div>
+      <div class="auth-feature-item">
+        <div class="auth-feature-icon"><i data-lucide="file-spreadsheet" class="icon-sm"></i></div>
+        <span>Real-time analytics, PDF/CSV exports, and read-only Manager Copilot</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- RIGHT LOGIN FORM -->
+  <main class="auth-form-pane">
+    <div class="auth-theme-corner">
+      <button type="button" class="btn btn-secondary btn-icon" id="themeToggleLogin" aria-label="Toggle theme"></button>
+    </div>
+
+    <section class="card auth-card" aria-labelledby="loginHeading">
+      <div class="brand" style="margin-bottom:18px;">
+        <div class="brand-mark">SD</div>
+        <div>
+          <div class="brand-title" id="loginHeading">Sign in to SupportDesk</div>
+          <div class="brand-subtitle">Choose your workspace role to continue</div>
+        </div>
+      </div>
+
+      <div class="segmented-tabs" role="tablist" aria-label="Account role" style="margin-bottom:14px;">
+        <button type="button" class="segmented-tab active" id="tabSupport" role="tab" aria-selected="true" onclick="selectRole('support')">
+          <i data-lucide="headphones" class="icon-sm"></i>
+          <span>Support</span>
+        </button>
+        <button type="button" class="segmented-tab" id="tabManager" role="tab" aria-selected="false" onclick="selectRole('manager')">
+          <i data-lucide="briefcase" class="icon-sm"></i>
+          <span>Manager</span>
+        </button>
+      </div>
+
+      <p class="muted" id="roleNote" style="margin-bottom:16px;">Sign in with your Support account to open the customer chat workspace.</p>
+
+      <form id="loginForm" autocomplete="off">
+        <div class="field">
+          <label for="usernameInput">Username</label>
+          <div class="input-icon-wrap">
+            <i data-lucide="user" class="icon-sm input-icon"></i>
+            <input class="input" id="usernameInput" type="text" required autocomplete="username" placeholder="Enter Support username">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="passwordInput">Password</label>
+          <div class="password-wrap">
+            <input class="input" id="passwordInput" type="password" required autocomplete="current-password" placeholder="Enter password">
+            <button type="button" class="password-toggle" id="btnTogglePassword" aria-label="Show password" onclick="togglePassword()">
+              <i data-lucide="eye" class="icon-sm" id="eyeIcon"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="alert alert-error" id="loginError" role="alert" style="margin-bottom:14px;">
+          <i data-lucide="alert-circle" class="icon-sm"></i>
+          <span id="loginErrorText"></span>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block" id="btnSubmit">
+          <span id="btnSubmitLabel">Sign In as Support</span>
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    let activeRole = 'support';
+
+    SupportDeskUI.initThemeToggle('themeToggleLogin');
+    SupportDeskUI.refreshIcons();
+
+    function selectRole(role) {
+      activeRole = role;
+      const tabSupport = document.getElementById('tabSupport');
+      const tabManager = document.getElementById('tabManager');
+      const roleNote = document.getElementById('roleNote');
+      const userEl = document.getElementById('usernameInput');
+      const passEl = document.getElementById('passwordInput');
+      const errEl = document.getElementById('loginError');
+      const labelEl = document.getElementById('btnSubmitLabel');
+
+      const isMgr = role === 'manager';
+      tabSupport.classList.toggle('active', !isMgr);
+      tabManager.classList.toggle('active', isMgr);
+      tabSupport.setAttribute('aria-selected', String(!isMgr));
+      tabManager.setAttribute('aria-selected', String(isMgr));
+
+      if (isMgr) {
+        roleNote.innerText = 'Sign in with your Manager account to review refunds, tickets, reports, and Copilot insights.';
+        userEl.placeholder = 'Enter Manager username';
+        labelEl.innerText = 'Sign In as Manager';
+      } else {
+        roleNote.innerText = 'Sign in with your Support account to open the customer chat workspace.';
+        userEl.placeholder = 'Enter Support username';
+        labelEl.innerText = 'Sign In as Support';
+      }
+
+      passEl.value = '';
+      passEl.type = 'password';
+      errEl.style.display = 'none';
+      document.getElementById('loginErrorText').innerText = '';
+      userEl.focus();
+    }
+
+    function togglePassword() {
+      const passEl = document.getElementById('passwordInput');
+      const btn = document.getElementById('btnTogglePassword');
+      const hidden = passEl.type === 'password';
+      passEl.type = hidden ? 'text' : 'password';
+      btn.setAttribute('aria-label', hidden ? 'Hide password' : 'Show password');
+      btn.innerHTML = `<i data-lucide="${hidden ? 'eye-off' : 'eye'}" class="icon-sm"></i>`;
+      SupportDeskUI.refreshIcons();
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const userEl = document.getElementById('usernameInput');
+      const passEl = document.getElementById('passwordInput');
+      const errEl = document.getElementById('loginError');
+      const errText = document.getElementById('loginErrorText');
+      const btnEl = document.getElementById('btnSubmit');
+
+      errEl.style.display = 'none';
+      btnEl.disabled = true;
+      btnEl.innerHTML = '<span class="spinner" aria-hidden="true"></span><span>Signing in...</span>';
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            role: activeRole,
+            username: userEl.value.trim(),
+            password: passEl.value
+          })
+        });
+
+        let data = {};
+        try { data = await res.json(); } catch (_) {}
+
+        if (!res.ok) {
+          passEl.value = '';
+          errText.innerText = data.detail || 'Invalid username or password.';
+          errEl.style.display = 'flex';
+          passEl.focus();
+          return;
+        }
+
+        window.location.href = data.redirect || (activeRole === 'manager' ? '/manager' : '/support');
+      } catch (err) {
+        passEl.value = '';
+        errText.innerText = 'Unable to connect to server: ' + err.message;
+        errEl.style.display = 'flex';
+      } finally {
+        btnEl.disabled = false;
+        const label = activeRole === 'manager' ? 'Sign In as Manager' : 'Sign In as Support';
+        btnEl.innerHTML = `<span id="btnSubmitLabel">${label}</span>`;
+      }
+    });
+  </script>
+</body>
+</html>

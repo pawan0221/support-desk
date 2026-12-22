@@ -5,7 +5,8 @@ Chat, HITL Resume, and Conversation History router.
 --------------------------------------------------------------------------------
 """
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
+from src.auth import SessionUser, require_authenticated, require_manager
 from src.schemas.chat import (
     ChatRequest,
     ChatResponse,
@@ -18,7 +19,7 @@ router = APIRouter(prefix="/api", tags=["Agents"])
 
 
 @router.post("/chat", response_model=ChatResponse)
-def handle_chat(request: ChatRequest):
+def handle_chat(request: ChatRequest, user: SessionUser = Depends(require_authenticated)):
     """
     Main conversational endpoint:
       1. Evaluates message with Input Guardrail.
@@ -30,7 +31,10 @@ def handle_chat(request: ChatRequest):
         return agent_service.process_message(
             message=request.message,
             thread_id=request.thread_id,
-            attachment=request.attachment
+            attachment=request.attachment,
+            customer_id=user.customer_id,
+            actor_username=user.username,
+            actor_role=user.role,
         )
     except Exception as e:
         raise HTTPException(
@@ -40,7 +44,7 @@ def handle_chat(request: ChatRequest):
 
 
 @router.post("/resume", response_model=ChatResponse)
-def handle_resume(request: ResumeRequest):
+def handle_resume(request: ResumeRequest, _manager: SessionUser = Depends(require_manager)):
     """
     Resumes a paused Human-in-the-Loop workflow:
       Passes manager action ('approve' | 'reject') and feedback back to the graph.
@@ -64,7 +68,7 @@ def handle_resume(request: ResumeRequest):
 
 
 @router.get("/history/{thread_id}", response_model=ThreadHistoryResponse)
-def get_thread_history(thread_id: str):
+def get_thread_history(thread_id: str, _user: SessionUser = Depends(require_authenticated)):
     """
     Retrieves full message history and state variables for a given conversation thread.
     """

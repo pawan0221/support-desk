@@ -3,542 +3,504 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Service Desk Multi-Agent System</title>
+  <title>Support Workspace - SupportDesk</title>
+  <script>
+    (function () {
+      var saved = localStorage.getItem('sd_theme_v2');
+      document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light';
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --bg-dark: #0f141c;
-      --bg-panel: #161d27;
-      --bg-card: #1c2533;
-      --border: #283548;
-      --text-main: #f0f4f8;
-      --text-muted: #8b9bb4;
-      --primary: #3b82f6;
-      --primary-hover: #2563eb;
-      --accent-agent: #8b5cf6;
-      --accent-green: #10b981;
-      --accent-yellow: #f59e0b;
-      --accent-red: #ef4444;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: 'Inter', -apple-system, sans-serif;
-      background: var(--bg-dark);
-      color: var(--text-main);
-      display: flex;
-      height: 100vh;
-      overflow: hidden;
-    }
-
-    /* --- SIDEBAR --- */
-    .sidebar {
-      width: 320px;
-      background: var(--bg-panel);
-      border-right: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      padding: 20px;
-      gap: 20px;
-      overflow-y: auto;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .brand-icon {
-      width: 36px;
-      height: 36px;
-      background: #1e293b;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--primary);
-      letter-spacing: 0.5px;
-    }
-    .brand-text h1 { font-size: 15px; font-weight: 700; letter-spacing: -0.2px; }
-    .brand-text p { font-size: 11px; color: var(--text-muted); }
-
-    .btn-new-chat {
-      background: var(--primary);
-      color: #fff;
-      border: none;
-      padding: 10px 14px;
-      border-radius: 6px;
-      font-weight: 600;
-      font-size: 13px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      transition: background 0.2s;
-    }
-    .btn-new-chat:hover { background: var(--primary-hover); }
-
-    .session-info {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 12px;
-      font-size: 12px;
-    }
-    .session-info-label { color: var(--text-muted); margin-bottom: 4px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
-    .session-id {
-      font-family: 'JetBrains Mono', monospace;
-      color: var(--primary);
-      font-weight: 600;
-      word-break: break-all;
-    }
-
-    .section-title {
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: var(--text-muted);
-      margin-bottom: 8px;
-    }
-
-    .quick-prompts {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .quick-btn {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      color: var(--text-main);
-      padding: 9px 12px;
-      border-radius: 6px;
-      font-size: 12px;
-      text-align: left;
-      cursor: pointer;
-      line-height: 1.4;
-      transition: all 0.2s;
-    }
-    .quick-btn:hover {
-      background: #253346;
-      border-color: var(--primary);
-      transform: translateY(-1px);
-    }
-    .quick-btn span {
-      display: block;
-      font-size: 10px;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-
-    .footer-links {
-      margin-top: auto;
-      font-size: 11px;
-      color: var(--text-muted);
-      display: flex;
-      justify-content: space-between;
-      border-top: 1px solid var(--border);
-      padding-top: 12px;
-    }
-    .footer-links a { color: var(--text-muted); text-decoration: none; }
-    .footer-links a:hover { color: var(--primary); }
-
-    /* --- MAIN CHAT CONTAINER --- */
-    .chat-container {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      height: 100vh;
-      background: var(--bg-dark);
-      position: relative;
-    }
-
-    .chat-header {
-      padding: 14px 24px;
-      background: var(--bg-panel);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .agent-badges {
-      display: flex;
-      gap: 6px;
-    }
-    .agent-badge {
-      font-size: 11px;
-      padding: 3px 8px;
-      border-radius: 4px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-      font-weight: 500;
-    }
-
-    .chat-feed {
-      flex: 1;
-      overflow-y: auto;
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-
-    .message-row {
-      display: flex;
-      gap: 12px;
-      max-width: 820px;
-    }
-    .message-row.user {
-      align-self: flex-end;
-      flex-direction: row-reverse;
-    }
-    .message-row.bot {
-      align-self: flex-start;
-    }
-
-    .avatar {
-      width: 32px;
-      height: 32px;
-      border-radius: 6px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 11px;
-      font-weight: 700;
-      flex-shrink: 0;
-      letter-spacing: 0.5px;
-    }
-    .avatar.user-av { background: #1e3a8a; color: #93c5fd; }
-    .avatar.bot-av { background: #312e81; color: #c7d2fe; }
-    .avatar.sec-av { background: #7f1d1d; color: #fca5a5; }
-    .avatar.mgr-av { background: #78350f; color: #fde68a; }
-
-    .bubble {
-      padding: 12px 16px;
-      border-radius: 8px;
-      font-size: 13.5px;
-      line-height: 1.6;
-      word-break: break-word;
-      position: relative;
-    }
-    .bubble.user-bubble {
-      background: #1d4ed8;
-      color: #fff;
-      border-bottom-right-radius: 2px;
-    }
-    .bubble.bot-bubble {
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      color: var(--text-main);
-      border-bottom-left-radius: 2px;
-    }
-
-    .bubble-meta {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 11px;
-      color: var(--text-muted);
-      margin-top: 6px;
-    }
-    .agent-tag {
-      background: #1e293b;
-      color: #94a3b8;
-      border: 1px solid var(--border);
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-size: 10px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.3px;
-    }
-
-    /* --- HITL INTERRUPT CARD --- */
-    .hitl-card {
-      background: #201b10;
-      border: 1px solid #b45309;
-      border-radius: 8px;
-      padding: 16px;
-      margin-top: 8px;
-      max-width: 560px;
-    }
-    .hitl-header {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      color: #f59e0b;
-      font-weight: 700;
-      font-size: 12.5px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      margin-bottom: 10px;
-    }
-    .hitl-body {
-      font-size: 13px;
-      color: #fef3c7;
-      margin-bottom: 14px;
-      line-height: 1.5;
-    }
-    .hitl-details {
-      background: rgba(0,0,0,0.35);
-      padding: 10px 12px;
-      border-radius: 6px;
-      font-size: 12px;
-      margin-bottom: 12px;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      border: 1px solid rgba(245, 158, 11, 0.2);
-    }
-    .hitl-details div span { color: #fde68a; font-weight: 600; }
-    .hitl-input {
-      width: 100%;
-      background: #110e08;
-      border: 1px solid #78350f;
-      color: #fff;
-      padding: 8px 10px;
-      border-radius: 6px;
-      font-size: 12px;
-      margin-bottom: 12px;
-      font-family: inherit;
-    }
-    .hitl-actions {
-      display: flex;
-      gap: 10px;
-    }
-    .hitl-btn {
-      flex: 1;
-      padding: 8px;
-      border-radius: 6px;
-      font-weight: 600;
-      font-size: 12px;
-      cursor: pointer;
-      border: none;
-      transition: opacity 0.2s;
-    }
-    .hitl-btn.approve { background: #059669; color: #fff; }
-    .hitl-btn.reject { background: #dc2626; color: #fff; }
-    .hitl-btn:hover { opacity: 0.9; }
-
-    /* --- BLOCKED CARD --- */
-    .blocked-card {
-      background: #241212;
-      border: 1px solid #b91c1c;
-      color: #fca5a5;
-      padding: 12px 14px;
-      border-radius: 8px;
-      font-size: 13px;
-      line-height: 1.5;
-    }
-
-    /* --- INPUT AREA --- */
-    .chat-input-wrapper {
-      padding: 16px 24px;
-      background: var(--bg-panel);
-      border-top: 1px solid var(--border);
-    }
-    .input-box {
-      display: flex;
-      gap: 10px;
-      background: var(--bg-dark);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 12px;
-      align-items: center;
-    }
-    .input-box:focus-within {
-      border-color: var(--primary);
-    }
-    .btn-attach {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-      padding: 6px 10px;
-      border-radius: 4px;
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-      transition: all 0.2s;
-    }
-    .btn-attach:hover {
-      background: var(--bg-card);
-      color: var(--text-main);
-      border-color: var(--primary);
-    }
-    .input-box input {
-      flex: 1;
-      background: transparent;
-      border: none;
-      outline: none;
-      color: var(--text-main);
-      font-size: 13.5px;
-      font-family: inherit;
-    }
-    .btn-send {
-      background: var(--primary);
-      color: #fff;
-      border: none;
-      padding: 8px 16px;
-      border-radius: 6px;
-      font-weight: 600;
-      font-size: 13px;
-      cursor: pointer;
-      transition: background 0.2s;
-    }
-    .btn-send:hover { background: var(--primary-hover); }
-    .btn-send:disabled { background: var(--border); cursor: not-allowed; }
-
-    /* --- TYPING INDICATOR --- */
-    .typing-dots {
-      display: inline-flex;
-      gap: 4px;
-      padding: 8px 12px;
-    }
-    .typing-dots span {
-      width: 6px;
-      height: 6px;
-      background: var(--text-muted);
-      border-radius: 50%;
-      animation: bounce 1.4s infinite ease-in-out both;
-    }
-    .typing-dots span:nth-child(1) { animation-delay: -0.32s; }
-    .typing-dots span:nth-child(2) { animation-delay: -0.16s; }
-    @keyframes bounce {
-      0%, 80%, 100% { transform: scale(0); }
-      40% { transform: scale(1); }
-    }
-  </style>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/vendor/lucide.min.js"></script>
+  <script src="/static/ui.js"></script>
 </head>
-<body>
+<body class="app-shell">
+  <div class="mobile-backdrop" id="supportMobileBackdrop"></div>
 
-  <!-- SIDEBAR -->
-  <aside class="sidebar">
-    <div class="brand">
-      <div class="brand-icon">SD</div>
-      <div class="brand-text">
-        <h1>SupportDesk</h1>
-        <p>Enterprise Agent Engine</p>
+  <!-- LEFT SIDEBAR: CONVERSATIONS + HANDOFF QUEUE -->
+  <aside class="sidebar" id="supportSidebar" aria-label="Conversations and handoff queue">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+      <div class="brand">
+        <div class="brand-mark">SD</div>
+        <div>
+          <div class="brand-title">SupportDesk</div>
+          <div class="brand-subtitle">Support Workspace</div>
+        </div>
       </div>
-    </div>
-
-    <button class="btn-new-chat" id="btnNewChat">
-      + New Conversation
-    </button>
-
-    <div class="session-info">
-      <div class="session-info-label">Session Thread ID</div>
-      <div class="session-id" id="displayThreadId">Loading...</div>
-    </div>
-
-    <div style="border-top: 1px solid var(--border); padding-top: 16px;">
-      <div class="section-title">Backoffice Operations</div>
-      <button class="quick-btn" onclick="openManagerDesk()" style="background:#1c170d; border-color:#92400e; color:#fde68a; font-weight:600;">
-        Manager Review Queue
-        <span style="color:#fcd34d;">Asynchronous photo inspection & refund authorization</span>
+      <button type="button" class="btn btn-ghost btn-icon mobile-only" aria-label="Close sidebar" onclick="sidebarCtrl.close()">
+        <i data-lucide="x" class="icon"></i>
       </button>
     </div>
 
-    <div class="footer-links">
-      <a href="/docs" target="_blank">API Documentation</a>
-      <a href="/api/health" target="_blank">System Health</a>
+    <button type="button" class="btn btn-primary btn-block" id="btnNewChat">
+      <i data-lucide="plus" class="icon-sm"></i>
+      <span>New Conversation</span>
+    </button>
+
+    <div>
+      <div class="sidebar-section-label">Conversations</div>
+      <div class="conv-list" id="conversationList" role="list"></div>
+    </div>
+
+    <div style="border-top:1px solid var(--border); padding-top:14px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+        <div class="sidebar-section-label" style="margin-bottom:0;">Handoff Queue</div>
+        <button type="button" class="btn btn-secondary btn-xs" onclick="loadHandoffs()">
+          <i data-lucide="refresh-cw" class="icon-sm"></i>
+          <span>Refresh</span>
+        </button>
+      </div>
+      <div id="handoffQueueList" style="display:flex; flex-direction:column; gap:8px;">
+        <div class="skeleton" style="height:56px;"></div>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <a href="/docs" target="_blank" rel="noopener">API Docs</a>
+      <a href="/api/health" target="_blank" rel="noopener">System Health</a>
     </div>
   </aside>
 
-  <!-- MAIN CHAT -->
-  <main class="chat-container">
-    <header class="chat-header">
-      <div style="font-size: 13px; font-weight: 600;">Customer Service Workspace</div>
-      <div class="agent-badges">
-        <span class="agent-badge">Supervisor</span>
-        <span class="agent-badge">Order</span>
-        <span class="agent-badge">Policy</span>
-        <span class="agent-badge">Refund (HITL)</span>
-        <span class="agent-badge">Ticketing</span>
+  <!-- MAIN AREA + RIGHT INSPECTOR -->
+  <div class="main-area">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="btn btn-secondary btn-icon mobile-only" id="btnMenuToggle" aria-label="Open menu">
+          <i data-lucide="menu" class="icon"></i>
+        </button>
+        <span class="topbar-title">Customer Service Chat</span>
+        <span class="badge badge-blue hide-phone" id="signedInAccount">Checking session...</span>
+        <span class="badge badge-slate mono hide-phone" id="displayThreadId">sess</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-secondary btn-sm" id="btnInspectorToggle" onclick="toggleInspector()" data-tooltip="Order details">
+          <i data-lucide="package" class="icon-sm"></i>
+          <span class="hide-phone">Order Panel</span>
+        </button>
+        <button type="button" class="btn btn-secondary btn-icon" id="themeToggleSupport" aria-label="Toggle theme"></button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="switchAccount()">Switch account</button>
+        <button type="button" class="btn btn-danger-outline btn-sm" onclick="logoutSession()">Logout</button>
       </div>
     </header>
 
-    <div class="chat-feed" id="chatFeed">
-      <!-- Welcome message -->
-      <div class="message-row bot">
-        <div class="avatar bot-av">SD</div>
-        <div>
-          <div class="bubble bot-bubble">
-            Welcome to the Customer Service Desk. How may I assist you with your orders, tracking, returns, or support requests today?
+    <div class="support-body">
+      <!-- CENTRE CHAT -->
+      <main class="chat-column" aria-label="Customer chat">
+        <div class="chat-feed" id="chatFeed" aria-live="polite"></div>
+
+        <!-- LIVE AGENT ACTIVITY STRIP -->
+        <div class="activity-strip" id="agentActivityStrip" role="status" aria-live="polite">
+          <span class="spinner" aria-hidden="true"></span>
+          <span id="agentActivityText">Checking request...</span>
+        </div>
+
+        <!-- COMPOSER + QUICK CHIPS + DRAG & DROP -->
+        <div class="chat-composer" id="composerZone">
+          <div class="chip-bar" aria-label="Quick replies">
+            <button type="button" class="chip-btn" onclick="sendQuick('Where is my order ORD-106?')">Track ORD-106</button>
+            <button type="button" class="chip-btn" onclick="sendQuick('What is the delivery estimate for ORD-106?')">ETA for ORD-106</button>
+            <button type="button" class="chip-btn" onclick="sendQuick('Send me the invoice for ORD-101')">Invoice ORD-101</button>
+            <button type="button" class="chip-btn" onclick="sendQuick('What is your return policy and warranty for electronics?')">Return Policy</button>
+            <button type="button" class="chip-btn" onclick="sendQuick('Please cancel my order ORD-104')">Cancel ORD-104</button>
+            <button type="button" class="chip-btn" onclick="sendQuick('Please refund my order ORD-101')">Refund ORD-101</button>
           </div>
-          <div class="bubble-meta">
-            <span class="agent-tag">System Ready</span>
+
+          <div class="attach-preview" id="attachmentPreviewBar">
+            <img id="attachedPreviewImg" src="" alt="Uploaded preview" loading="lazy">
+            <div>
+              <div id="attachedFileName" style="font-size:12.5px; font-weight:600;">image.jpg</div>
+              <div class="muted" style="font-size:11px;">Ready to attach (or drop another photo)</div>
+            </div>
+            <button type="button" class="btn btn-secondary btn-xs" onclick="clearAttachment()">Remove</button>
+          </div>
+
+          <form id="chatForm" class="composer-form">
+            <input type="file" id="realFileInput" accept="image/*" style="display:none;" onchange="handleRealFileSelected(this)">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnAttachPhoto" onclick="triggerFilePicker()" data-tooltip="Attach or drag photo">
+              <i data-lucide="paperclip" class="icon-sm"></i>
+              <span class="hide-phone">Attach Photo</span>
+            </button>
+            <input type="text" class="composer-input" id="userInput" placeholder="Ask about orders, delivery ETAs, invoices, returns, refunds, or drop a damage photo..." autocomplete="off" aria-label="Chat message">
+            <button type="submit" class="btn btn-primary btn-sm" id="btnSend">
+              <i data-lucide="send" class="icon-sm"></i>
+              <span>Send</span>
+            </button>
+          </form>
+        </div>
+      </main>
+
+      <!-- RIGHT ORDER INSPECTOR PANEL -->
+      <aside class="inspector-panel" id="orderInspectorPanel" aria-label="Order details">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <div style="display:flex; align-items:center; gap:7px;">
+            <i data-lucide="package" class="icon-sm" style="color:var(--accent);"></i>
+            <strong style="font-size:14px;">Order Details</strong>
+          </div>
+          <button type="button" class="btn btn-ghost btn-xs" onclick="toggleInspector()" aria-label="Close order panel">
+            <i data-lucide="panel-right-close" class="icon-sm"></i>
+          </button>
+        </div>
+
+        <div class="field" style="margin-bottom:0;">
+          <label for="orderSelectDropdown">Inspect Order</label>
+          <select class="input input-sm mono" id="orderSelectDropdown" onchange="selectInspectedOrder(this.value)">
+            <option value="">Loading orders...</option>
+          </select>
+        </div>
+
+        <div id="orderInspectorBody">
+          <div class="empty-state" style="padding:20px 10px;">
+            <div class="empty-state-icon"><i data-lucide="package-search" class="icon"></i></div>
+            <div class="muted">Mention or pick an order ID to inspect tracking, items, and invoice PDF.</div>
           </div>
         </div>
-      </div>
-    </div>
-
-    <div class="chat-input-wrapper">
-      <div id="attachmentPreviewBar" style="display:none; margin-bottom:8px; align-items:center; gap:8px;">
-        <span style="font-size:11.5px; background:#172554; border:1px solid #3b82f6; color:#93c5fd; padding:3px 10px; border-radius:4px; display:inline-flex; align-items:center; gap:8px;">
-          <span id="attachedFileName">image.jpg</span>
-          <button type="button" onclick="clearAttachment()" style="background:transparent; border:none; color:#f87171; cursor:pointer; font-size:12px; font-weight:700;">✕</button>
-        </span>
-      </div>
-      <form id="chatForm" class="input-box">
-        <input type="file" id="realFileInput" accept="image/*" style="display:none;" onchange="handleRealFileSelected(this)">
-        <button type="button" class="btn-attach" id="btnAttachPhoto" title="Attach real image file from computer" onclick="triggerFilePicker()">Attach Photo</button>
-        <input type="text" id="userInput" placeholder="Type your inquiry regarding orders, policies, or service requests..." autocomplete="off">
-        <button type="submit" class="btn-send" id="btnSend">Send</button>
-      </form>
-    </div>
-  </main>
-
-  <!-- MANAGER REVIEW QUEUE MODAL (BACKOFFICE) -->
-  <div id="managerModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.75); z-index:999; align-items:center; justify-content:center;">
-    <div style="background:#161d27; border:1px solid #30363d; border-radius:10px; width:780px; max-height:85vh; display:flex; flex-direction:column; padding:22px; box-shadow:0 12px 36px rgba(0,0,0,0.7);">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; border-bottom:1px solid #283548; padding-bottom:12px;">
-        <div>
-          <h2 style="font-size:16px; font-weight:700; color:#f0f4f8;">Manager Review Queue (Backoffice)</h2>
-          <p style="font-size:11px; color:#8b9bb4; margin-top:2px;">Asynchronous photographic inspection & refund authorization desk</p>
-        </div>
-        <button onclick="closeManagerDesk()" style="background:transparent; border:none; color:#8b9bb4; font-size:18px; cursor:pointer;">✕</button>
-      </div>
-      <div id="managerQueueList" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:12px; padding-right:4px;">
-        <div style="color:#8b9bb4; font-size:12px;">Loading tickets from PostgreSQL...</div>
-      </div>
+      </aside>
     </div>
   </div>
 
   <script>
-    // State
-    let currentThreadId = generateThreadId();
-    document.getElementById('displayThreadId').innerText = currentThreadId;
+    const ui = window.SupportDeskUI;
+    const CONV_STORAGE_KEY = 'sd_support_conversations_v1';
+
+    ui.initThemeToggle('themeToggleSupport');
+    const sidebarCtrl = ui.initMobileSidebar('supportSidebar', 'btnMenuToggle', 'supportMobileBackdrop');
+    ui.refreshIcons();
+
+    let currentThreadId = null;
+    let approvalPollTimer = null;
+    let activityTimer = null;
+    let currentAttachment = null;
+    let ordersCatalog = [];
+    let inspectedOrderId = 'ORD-101';
+    let lastMsgSender = null;
 
     function generateThreadId() {
       return 'sess-' + Math.random().toString(36).substring(2, 9);
     }
 
-    document.getElementById('btnNewChat').addEventListener('click', () => {
-      currentThreadId = generateThreadId();
-      document.getElementById('displayThreadId').innerText = currentThreadId;
-      const feed = document.getElementById('chatFeed');
-      feed.innerHTML = `
-        <div class="message-row bot">
-          <div class="avatar bot-av">SD</div>
-          <div>
-            <div class="bubble bot-bubble">
-              Started a new conversation thread (<code>${currentThreadId}</code>). How may I help you?
-            </div>
-            <div class="bubble-meta"><span class="agent-tag">Session Reset</span></div>
+    function nowTimeStr() {
+      return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function loadConversationsList() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(CONV_STORAGE_KEY) || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveConversationMeta(threadId, previewText) {
+      const list = loadConversationsList().filter((c) => c.id !== threadId);
+      list.unshift({
+        id: threadId,
+        title: (previewText || `Thread ${threadId}`).slice(0, 34),
+        updatedAt: nowTimeStr(),
+      });
+      localStorage.setItem(CONV_STORAGE_KEY, JSON.stringify(list.slice(0, 10)));
+      renderConversationList();
+    }
+
+    function renderConversationList() {
+      const list = loadConversationsList();
+      const container = document.getElementById('conversationList');
+      if (list.length === 0) {
+        container.innerHTML = `<div class="muted" style="font-size:12px; padding:4px 6px;">Current thread: <span class="mono">${ui.escapeHtml(currentThreadId)}</span></div>`;
+        return;
+      }
+      container.innerHTML = list.map((c) => `
+        <button type="button" class="conv-item ${c.id === currentThreadId ? 'active' : ''}" onclick="switchConversation('${ui.escapeHtml(c.id)}')">
+          <div style="min-width:0;">
+            <div style="font-size:12.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${ui.escapeHtml(c.title)}</div>
+            <div class="muted mono" style="font-size:11px;">${ui.escapeHtml(c.id)}</div>
           </div>
+          <span class="muted" style="font-size:10.5px;">${ui.escapeHtml(c.updatedAt)}</span>
+        </button>
+      `).join('');
+    }
+
+    function startNewConversation(initialGreeting) {
+      stopApprovalPolling();
+      currentThreadId = generateThreadId();
+      lastMsgSender = null;
+      document.getElementById('displayThreadId').innerText = currentThreadId;
+      saveConversationMeta(currentThreadId, initialGreeting ? 'Welcome thread' : `New chat (${currentThreadId})`);
+      const feed = document.getElementById('chatFeed');
+      feed.innerHTML = '';
+      appendBotBubble(
+        initialGreeting
+          ? 'Welcome to SupportDesk. Ask about order status, delivery estimates, invoices, returns, cancellations, refunds, or support tickets.'
+          : `Started conversation thread \`${currentThreadId}\`. How can I help you today?`,
+        'system',
+        null,
+        null,
+        null
+      );
+    }
+
+    async function switchConversation(threadId) {
+      stopApprovalPolling();
+      currentThreadId = threadId;
+      lastMsgSender = null;
+      document.getElementById('displayThreadId').innerText = threadId;
+      renderConversationList();
+      sidebarCtrl.close();
+
+      const feed = document.getElementById('chatFeed');
+      feed.innerHTML = '<div class="skeleton" style="height:52px; max-width:420px;"></div>';
+
+      try {
+        const res = await fetch(`/api/history/${encodeURIComponent(threadId)}`, { credentials: 'same-origin' });
+        if (res.ok) {
+          const hist = await res.json();
+          const msgs = hist.messages || [];
+          feed.innerHTML = '';
+          if (msgs.length === 0) {
+            appendBotBubble(`Resumed thread \`${threadId}\`. Send a message to continue.`, 'system', null, null, null);
+          } else {
+            msgs.forEach((m) => {
+              if (m.role === 'human' || m.role === 'user') {
+                appendUserBubble(m.content, null);
+              } else {
+                appendBotBubble(m.content, 'assistant', hist.state?.ticket_id, hist.state?.order_id, hist.state?.refund_status);
+              }
+            });
+          }
+          if (hist.state?.order_id) selectInspectedOrder(hist.state.order_id);
+          return;
+        }
+      } catch (_) {}
+      feed.innerHTML = '';
+      appendBotBubble(`Resumed thread \`${threadId}\`.`, 'system', null, null, null);
+    }
+
+    function stopApprovalPolling() {
+      if (approvalPollTimer !== null) {
+        clearInterval(approvalPollTimer);
+        approvalPollTimer = null;
+      }
+    }
+
+    function startActivityStrip() {
+      const strip = document.getElementById('agentActivityStrip');
+      const textEl = document.getElementById('agentActivityText');
+      const steps = [
+        'Routing message via Supervisor...',
+        'Checking order & MCP tools...',
+        'Verifying policy & account rules...',
+        'Drafting verified response...'
+      ];
+      let idx = 0;
+      textEl.innerText = steps[0];
+      strip.classList.add('visible');
+      clearInterval(activityTimer);
+      activityTimer = setInterval(() => {
+        idx = (idx + 1) % steps.length;
+        textEl.innerText = steps[idx];
+      }, 1500);
+    }
+
+    function stopActivityStrip() {
+      clearInterval(activityTimer);
+      activityTimer = null;
+      document.getElementById('agentActivityStrip').classList.remove('visible');
+    }
+
+    function toggleInspector() {
+      const panel = document.getElementById('orderInspectorPanel');
+      if (window.innerWidth <= 1120) {
+        panel.classList.toggle('open');
+      } else {
+        panel.style.display = panel.style.display === 'none' ? 'flex' : 'none';
+      }
+    }
+
+    async function loadOrdersCatalog() {
+      try {
+        const res = await fetch('/api/orders', { credentials: 'same-origin' });
+        if (!res.ok) return;
+        ordersCatalog = await res.json();
+        const select = document.getElementById('orderSelectDropdown');
+        select.innerHTML = ordersCatalog.map((o) =>
+          `<option value="${ui.escapeHtml(o.order_id)}">${ui.escapeHtml(o.order_id)} — ${ui.escapeHtml(o.status)}</option>`
+        ).join('');
+        if (ordersCatalog.length > 0) {
+          if (!ordersCatalog.some((o) => o.order_id === inspectedOrderId)) {
+            inspectedOrderId = ordersCatalog[0].order_id;
+          }
+          select.value = inspectedOrderId;
+          renderOrderInspector(inspectedOrderId);
+        }
+      } catch (_) {}
+    }
+
+    function orderProgressStep(status) {
+      const s = (status || '').toLowerCase();
+      if (s === 'cancelled') return { step: -1, badge: 'badge-red' };
+      if (s === 'delivered') return { step: 3, badge: 'badge-green' };
+      if (s.includes('delay')) return { step: 2, badge: 'badge-amber' };
+      if (s.includes('transit')) return { step: 2, badge: 'badge-blue' };
+      return { step: 0, badge: 'badge-slate' };
+    }
+
+    function buildTimelineHtml(status) {
+      const info = orderProgressStep(status);
+      if (info.step === -1) {
+        return `<div class="muted" style="color:var(--red); font-size:11.5px; margin-top:8px;">Order cancelled before shipment.</div>`;
+      }
+      const labels = ['Processing', 'Packed', 'In Transit', 'Delivered'];
+      return `
+        <div class="timeline-steps" aria-label="Shipment progress">
+          ${labels.map((lbl, idx) => {
+            const cls = idx < info.step ? 'done' : (idx === info.step ? 'active' : '');
+            return `<div class="timeline-step ${cls}"><div class="timeline-bar"></div><span>${lbl}</span></div>`;
+          }).join('')}
         </div>
       `;
-    });
+    }
+
+    function buildInlineOrderCard(orderId) {
+      const o = ordersCatalog.find((x) => x.order_id === orderId);
+      if (!o) return '';
+      const info = orderProgressStep(o.status);
+      return `
+        <div class="order-card-inline">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <strong class="mono">${ui.escapeHtml(o.order_id)}</strong>
+            <span class="badge ${info.badge}">${ui.escapeHtml(o.status)}</span>
+          </div>
+          <div class="muted" style="margin-top:4px;">${ui.escapeHtml((o.items || []).join(', '))}</div>
+          <div style="display:flex; justify-content:space-between; margin-top:6px; font-size:12px;">
+            <span>Total: <strong class="tabular">$${Number(o.total_amount || 0).toFixed(2)}</strong></span>
+            <span class="mono">${ui.escapeHtml(o.carrier)} · ${ui.escapeHtml(o.tracking_number)}</span>
+          </div>
+          ${buildTimelineHtml(o.status)}
+        </div>
+      `;
+    }
+
+    function renderOrderInspector(orderId) {
+      const body = document.getElementById('orderInspectorBody');
+      const o = ordersCatalog.find((x) => x.order_id === orderId);
+      if (!o) return;
+      const info = orderProgressStep(o.status);
+      body.innerHTML = `
+        <div class="card" style="padding:12px; background:var(--bg-subtle);">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+            <strong class="mono" style="font-size:14px;">${ui.escapeHtml(o.order_id)}</strong>
+            <span class="badge ${info.badge}">${ui.escapeHtml(o.status)}</span>
+          </div>
+          <div class="muted" style="font-size:12px;">Customer: <span class="mono">${ui.escapeHtml(o.customer_id)}</span></div>
+          ${buildTimelineHtml(o.status)}
+        </div>
+
+        <div class="detail-row"><span class="muted">Total</span><strong class="tabular">$${Number(o.total_amount || 0).toFixed(2)}</strong></div>
+        <div class="detail-row"><span class="muted">Carrier</span><span>${ui.escapeHtml(o.carrier)}</span></div>
+        <div class="detail-row"><span class="muted">Tracking</span><span class="mono">${ui.escapeHtml(o.tracking_number)}</span></div>
+        <div class="detail-row"><span class="muted">Delivery</span><span>${ui.escapeHtml(o.delivery_date)}</span></div>
+
+        <div>
+          <div class="sidebar-section-label">Items</div>
+          <ul style="padding-left:16px; font-size:12.5px; color:var(--text-secondary);">
+            ${(o.items || []).map((it) => `<li>${ui.escapeHtml(it)}</li>`).join('')}
+          </ul>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:8px; margin-top:4px;">
+          <a href="/api/invoices/${encodeURIComponent(o.order_id)}.pdf" target="_blank" rel="noopener" class="btn btn-secondary btn-sm btn-block">
+            <i data-lucide="file-down" class="icon-sm"></i>
+            <span>Download Invoice PDF</span>
+          </a>
+          <button type="button" class="btn btn-ghost btn-sm btn-block" onclick="sendQuick('Check status and delivery estimate for ${ui.escapeHtml(o.order_id)}')">
+            <i data-lucide="message-square" class="icon-sm"></i>
+            <span>Ask About ${ui.escapeHtml(o.order_id)}</span>
+          </button>
+        </div>
+      `;
+      ui.refreshIcons();
+    }
+
+    function selectInspectedOrder(orderId) {
+      if (!orderId) return;
+      inspectedOrderId = orderId;
+      const sel = document.getElementById('orderSelectDropdown');
+      if (sel) sel.value = orderId;
+      renderOrderInspector(orderId);
+    }
+
+    async function loadSessionInfo() {
+      try {
+        const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
+        if (res.status === 401) {
+          window.location.href = '/login';
+          return;
+        }
+        const info = await res.json();
+        document.getElementById('signedInAccount').innerText = `${info.username} (${info.customer_id || info.role})`;
+      } catch (_) {}
+    }
+
+    async function loadHandoffs() {
+      const container = document.getElementById('handoffQueueList');
+      if (!container) return;
+      try {
+        const res = await fetch('/api/handoffs', { credentials: 'same-origin' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const rows = data.handoffs || [];
+        if (rows.length === 0) {
+          container.innerHTML = '<div class="muted" style="font-size:12px;">No active handoffs.</div>';
+          return;
+        }
+        container.innerHTML = rows.slice(0, 5).map((h) => {
+          const badgeClass = h.status === 'Open' ? 'badge-amber' : (h.status === 'Joined' ? 'badge-blue' : 'badge-green');
+          const actionBtn = h.status === 'Open'
+            ? `<button type="button" class="btn btn-primary btn-xs" onclick="joinHandoff('${ui.escapeHtml(h.handoff_id)}')">Join</button>`
+            : (h.status === 'Joined'
+              ? `<button type="button" class="btn btn-secondary btn-xs" onclick="resolveHandoff('${ui.escapeHtml(h.handoff_id)}')">Resolve</button>`
+              : '');
+          return `
+            <div class="handoff-card">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                <strong class="mono">${ui.escapeHtml(h.handoff_id)}</strong>
+                <span class="badge ${badgeClass}">${ui.escapeHtml(h.status)}</span>
+              </div>
+              <div class="muted" style="font-size:11.5px; line-height:1.35;">${ui.escapeHtml(h.summary)}</div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                <span class="muted mono" style="font-size:11px;">${ui.escapeHtml(h.customer_id)}</span>
+                ${actionBtn}
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (_) {}
+    }
+
+    async function joinHandoff(id) {
+      await fetch(`/api/handoffs/${encodeURIComponent(id)}/join`, { method: 'POST', credentials: 'same-origin' });
+      ui.showToast(`Joined handoff ${id}`, { type: 'success' });
+      await loadHandoffs();
+    }
+
+    async function resolveHandoff(id) {
+      await fetch(`/api/handoffs/${encodeURIComponent(id)}/resolve`, { method: 'POST', credentials: 'same-origin' });
+      ui.showToast(`Resolved handoff ${id}`, { type: 'success' });
+      await loadHandoffs();
+    }
+
+    async function logoutAndRedirect() {
+      stopApprovalPolling();
+      try { await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }); } catch (_) {}
+      window.location.href = '/login';
+    }
+
+    function switchAccount() { logoutAndRedirect(); }
+    function logoutSession() { logoutAndRedirect(); }
 
     const chatForm = document.getElementById('chatForm');
     const userInput = document.getElementById('userInput');
@@ -550,51 +512,44 @@
       handleSendMessage();
     }
 
-    let currentAttachment = null;
-
     function triggerFilePicker() {
       document.getElementById('realFileInput').click();
     }
 
-    async function handleRealFileSelected(input) {
-      if (!input.files || input.files.length === 0) return;
-      const file = input.files[0];
-      
+    async function uploadPhotoFile(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        ui.showToast('Please select an image file (JPG, PNG, WEBP).', { type: 'warning' });
+        return;
+      }
       const formData = new FormData();
       formData.append('file', file);
-
       const attachBtn = document.getElementById('btnAttachPhoto');
-      attachBtn.innerText = 'Uploading...';
       attachBtn.disabled = true;
 
       try {
-        const res = await fetch('/api/upload', {
-          method: 'POST',
-          body: formData
-        });
-        if (!res.ok) {
-          const errData = await res.json();
-          alert('Upload failed: ' + (errData.detail || 'Server error'));
-          return;
-        }
+        const res = await fetch('/api/upload', { method: 'POST', credentials: 'same-origin', body: formData });
+        if (res.status === 401) { window.location.href = '/login'; return; }
         const data = await res.json();
-        currentAttachment = {
-          filename: data.filename,
-          file_url: data.file_url,
-          content_type: data.content_type
-        };
+        if (!res.ok) throw new Error(data.detail || 'Upload failed');
 
-        // Display attachment preview bar
+        currentAttachment = { filename: data.filename, file_url: data.file_url, file_path: data.file_path };
+        document.getElementById('attachedPreviewImg').src = data.file_url;
         document.getElementById('attachedFileName').innerText = data.filename;
         document.getElementById('attachmentPreviewBar').style.display = 'flex';
         if (!userInput.value.trim()) {
           userInput.value = `Attached photographic evidence of the damaged product: ${data.filename}`;
         }
+        ui.showToast(`Photo "${data.filename}" attached`, { type: 'success' });
       } catch (err) {
-        alert('File upload error: ' + err.message);
+        ui.showToast('Upload error: ' + err.message, { type: 'error' });
       } finally {
-        attachBtn.innerText = 'Attach Photo';
         attachBtn.disabled = false;
+      }
+    }
+
+    async function handleRealFileSelected(input) {
+      if (input.files && input.files.length > 0) {
+        await uploadPhotoFile(input.files[0]);
         input.value = '';
       }
     }
@@ -602,25 +557,227 @@
     function clearAttachment() {
       currentAttachment = null;
       document.getElementById('attachmentPreviewBar').style.display = 'none';
-      document.getElementById('attachedFileName').innerText = '';
+      document.getElementById('attachedPreviewImg').src = '';
     }
+
+    // Drag & Drop support
+    const composerZone = document.getElementById('composerZone');
+    ['dragenter', 'dragover'].forEach((evt) => {
+      composerZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        composerZone.classList.add('drag-over');
+      });
+    });
+    ['dragleave', 'drop'].forEach((evt) => {
+      composerZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        composerZone.classList.remove('drag-over');
+      });
+    });
+    composerZone.addEventListener('drop', (e) => {
+      const files = e.dataTransfer && e.dataTransfer.files;
+      if (files && files.length > 0) uploadPhotoFile(files[0]);
+    });
 
     chatForm.addEventListener('submit', (e) => {
       e.preventDefault();
       handleSendMessage();
     });
 
+    async function fetchThreadState(threadId) {
+      try {
+        const res = await fetch(`/api/history/${encodeURIComponent(threadId)}`, { credentials: 'same-origin' });
+        if (!res.ok) return null;
+        return (await res.json()).state || null;
+      } catch (_) { return null; }
+    }
+
+    function detectOrderId(text, explicitOrderId) {
+      if (explicitOrderId) return explicitOrderId;
+      const m = String(text || '').match(/\b(ORD-\d+)\b/i);
+      return m ? m[1].toUpperCase() : null;
+    }
+
+    function needsConfirmationPrompt(text) {
+      const lower = String(text || '').toLowerCase();
+      return (
+        lower.includes('confirm') &&
+        (lower.includes('cancel') || lower.includes('address') || lower.includes('return') || lower.includes('reorder') || lower.includes('coupon') || lower.includes('escalat') || lower.includes('hand'))
+      );
+    }
+
+    function appendUserBubble(text, attachment) {
+      const grouped = lastMsgSender === 'user';
+      lastMsgSender = 'user';
+      const row = document.createElement('div');
+      row.className = `msg-row user${grouped ? ' grouped' : ''}`;
+      let imgHtml = '';
+      if (attachment) {
+        imgHtml = `
+          <div style="margin-top:8px;">
+            <img src="${ui.escapeHtml(attachment.file_url)}" alt="${ui.escapeHtml(attachment.filename)}" loading="lazy" style="max-height:130px; border-radius:8px; border:1px solid rgba(255,255,255,0.28); display:block;">
+          </div>
+        `;
+      }
+      row.innerHTML = `
+        <div class="avatar avatar-user">U</div>
+        <div>
+          <div class="bubble bubble-user">${ui.escapeHtml(text)}${imgHtml}</div>
+          <div class="bubble-meta" style="justify-content:flex-end;">
+            <span class="msg-time">${nowTimeStr()}</span>
+          </div>
+        </div>
+      `;
+      chatFeed.appendChild(row);
+      chatFeed.scrollTop = chatFeed.scrollHeight;
+    }
+
+    function appendBotBubble(text, agentName, ticketId, orderId, refundStatus) {
+      const grouped = lastMsgSender === 'bot';
+      lastMsgSender = 'bot';
+      const matchedOrder = detectOrderId(text, orderId);
+      if (matchedOrder) selectInspectedOrder(matchedOrder);
+
+      const inlineCardHtml = matchedOrder ? buildInlineOrderCard(matchedOrder) : '';
+      const confirmStripHtml = needsConfirmationPrompt(text)
+        ? `<div class="confirm-strip">
+             <button type="button" class="btn btn-primary btn-xs" onclick="sendQuick('Yes, please confirm and proceed.')">Confirm Action</button>
+             <button type="button" class="btn btn-secondary btn-xs" onclick="sendQuick('No, do not proceed.')">Cancel</button>
+           </div>`
+        : '';
+
+      const row = document.createElement('div');
+      row.className = `msg-row bot${grouped ? ' grouped' : ''}`;
+      row.innerHTML = `
+        <div class="avatar avatar-bot">SD</div>
+        <div>
+          <div class="bubble bubble-bot">
+            ${ui.renderSafeMarkdown(text)}
+            ${inlineCardHtml}
+            ${confirmStripHtml}
+          </div>
+          <div class="bubble-meta">
+            <span class="msg-time">${nowTimeStr()}</span>
+            ${agentName && agentName !== 'system' ? `<span class="badge badge-blue">${ui.escapeHtml(agentName)}</span>` : ''}
+            ${matchedOrder ? `<span class="badge badge-slate mono">${ui.escapeHtml(matchedOrder)}</span>` : ''}
+            ${ticketId ? `<span class="badge badge-amber mono">${ui.escapeHtml(ticketId)}</span>` : ''}
+            ${refundStatus === 'auto_approved' ? `<span class="badge badge-green">Auto-Approved</span>` : ''}
+            ${refundStatus === 'approved' ? `<span class="badge badge-green">Manager Approved</span>` : ''}
+            ${refundStatus === 'rejected' ? `<span class="badge badge-red">Rejected</span>` : ''}
+          </div>
+        </div>
+      `;
+      chatFeed.appendChild(row);
+      chatFeed.scrollTop = chatFeed.scrollHeight;
+    }
+
+    function appendBlockedBubble(reason) {
+      lastMsgSender = 'bot';
+      const row = document.createElement('div');
+      row.className = 'msg-row bot';
+      row.innerHTML = `
+        <div class="avatar avatar-sec">!</div>
+        <div class="blocked-card">
+          <div style="font-weight:700; margin-bottom:4px;">Security Policy Alert</div>
+          <div>${ui.escapeHtml(reason)}</div>
+        </div>
+      `;
+      chatFeed.appendChild(row);
+      chatFeed.scrollTop = chatFeed.scrollHeight;
+    }
+
+    function appendHitlBubble(data) {
+      lastMsgSender = 'bot';
+      const info = data.interrupt_data || {};
+      const threadForPoll = data.thread_id || currentThreadId;
+      const cardId = `wait-${Date.now()}`;
+      if (info.order_id) selectInspectedOrder(info.order_id);
+
+      const row = document.createElement('div');
+      row.className = 'msg-row bot';
+      row.innerHTML = `
+        <div class="avatar avatar-mgr">M</div>
+        <div class="wait-card" id="${cardId}">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <strong style="font-size:13.5px;">Waiting for Manager Approval</strong>
+            <span class="badge badge-amber" id="badge-${cardId}">Pending</span>
+          </div>
+          <p class="muted" style="margin-top:6px;">
+            ${ui.escapeHtml(info.message || 'This refund requires manager review. A manager will decide on /manager.')}
+          </p>
+          <div class="wait-card-grid">
+            <div><span class="muted">Order</span><br><strong class="mono">${ui.escapeHtml(info.order_id || 'N/A')}</strong></div>
+            <div><span class="muted">Amount</span><br><strong class="tabular">$${typeof info.amount === 'number' ? info.amount.toFixed(2) : '0.00'}</strong></div>
+            <div style="grid-column:1 / -1;"><span class="muted">Reason</span><br><span>${ui.escapeHtml(info.reason || 'Refund requested')}</span></div>
+          </div>
+          <div id="status-${cardId}" class="muted" style="font-size:12px;">Waiting for manager decision...</div>
+        </div>
+      `;
+      chatFeed.appendChild(row);
+      chatFeed.scrollTop = chatFeed.scrollHeight;
+      startApprovalPolling(threadForPoll, cardId);
+    }
+
+    function startApprovalPolling(threadId, cardId) {
+      stopApprovalPolling();
+      approvalPollTimer = setInterval(async () => {
+        try {
+          const res = await fetch(`/api/history/${encodeURIComponent(threadId)}`, { credentials: 'same-origin' });
+          if (!res.ok) return;
+          const history = await res.json();
+          const state = history.state || {};
+          if (state.human_approval_decision) {
+            stopApprovalPolling();
+            const approved = state.human_approval_decision === 'approve' || state.human_approval_decision === 'approved';
+            const statusEl = document.getElementById(`status-${cardId}`);
+            const badgeEl = document.getElementById(`badge-${cardId}`);
+            if (badgeEl) {
+              badgeEl.className = approved ? 'badge badge-green' : 'badge badge-red';
+              badgeEl.innerText = approved ? 'Approved' : 'Rejected';
+            }
+            if (statusEl) {
+              statusEl.style.color = approved ? 'var(--green)' : 'var(--red)';
+              statusEl.style.fontWeight = '600';
+              statusEl.innerText = approved ? 'Manager Decision: Approved' : 'Manager Decision: Rejected';
+            }
+            const msgs = history.messages || [];
+            if (msgs.length > 0 && threadId === currentThreadId) {
+              const last = msgs[msgs.length - 1];
+              appendBotBubble(last.content, 'human_approval', state.ticket_id, state.order_id, state.refund_status);
+            }
+          }
+        } catch (_) {}
+      }, 3000);
+    }
+
+    function appendTypingIndicator() {
+      const div = document.createElement('div');
+      div.className = 'msg-row bot';
+      div.id = 'typingIndicator';
+      div.innerHTML = `
+        <div class="avatar avatar-bot">SD</div>
+        <div class="bubble bubble-bot">
+          <div class="typing-dots"><span></span><span></span><span></span></div>
+        </div>
+      `;
+      chatFeed.appendChild(div);
+      chatFeed.scrollTop = chatFeed.scrollHeight;
+      return div;
+    }
+
     async function handleSendMessage() {
       const message = userInput.value.trim();
       if (!message && !currentAttachment) return;
 
       const sentAttachment = currentAttachment;
-      appendUserBubble(message || `Uploaded evidence: ${sentAttachment.filename}`, sentAttachment);
-      
+      const shownMsg = message || `Uploaded evidence: ${sentAttachment.filename}`;
+      appendUserBubble(shownMsg, sentAttachment);
+      saveConversationMeta(currentThreadId, shownMsg);
+
       userInput.value = '';
       clearAttachment();
       btnSend.disabled = true;
-
+      startActivityStrip();
       const typingElem = appendTypingIndicator();
 
       try {
@@ -628,302 +785,77 @@
           message: message || `Uploaded photo evidence: ${sentAttachment.filename}`,
           thread_id: currentThreadId
         };
-        if (sentAttachment) {
-          payload.attachment = sentAttachment;
-        }
+        if (sentAttachment) payload.attachment = sentAttachment;
 
         const res = await fetch('/api/chat', {
           method: 'POST',
+          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
+        if (res.status === 401) { window.location.href = '/login'; return; }
 
         const data = await res.json();
         typingElem.remove();
+        stopActivityStrip();
 
+        if (!res.ok) {
+          appendBotBubble(data.detail || `Server error (${res.status})`, 'error', null, null, null);
+          return;
+        }
         if (data.status === 'blocked') {
           appendBlockedBubble(data.response);
         } else if (data.status === 'interrupted') {
           appendHitlBubble(data);
         } else {
-          appendBotBubble(data.response, data.routed_agent, data.ticket_id, data.order_id);
+          const threadState = await fetchThreadState(data.thread_id || currentThreadId);
+          appendBotBubble(
+            data.response,
+            data.routed_agent,
+            data.ticket_id,
+            data.order_id,
+            threadState ? threadState.refund_status : null
+          );
+          loadHandoffs();
+          loadOrdersCatalog();
+          loadUnreadNotifications();
         }
       } catch (err) {
         typingElem.remove();
-        appendBotBubble('Network error connecting to backend: ' + err.message, 'System Error');
+        stopActivityStrip();
+        appendBotBubble('Network error connecting to backend: ' + err.message, 'error', null, null, null);
       } finally {
         btnSend.disabled = false;
         userInput.focus();
       }
     }
 
-    function appendUserBubble(text, attachment) {
-      const div = document.createElement('div');
-      div.className = 'message-row user';
-      let attachHtml = '';
-      if (attachment && attachment.file_url) {
-        attachHtml = `
-          <div style="margin-top:8px;">
-            <a href="${attachment.file_url}" target="_blank">
-              <img src="${attachment.file_url}" alt="Attachment" style="max-height:160px; max-width:100%; border-radius:6px; border:1px solid #1d4ed8; display:block;">
-            </a>
-            <div style="font-size:10px; color:#bfdbfe; margin-top:4px;">${escapeHtml(attachment.filename)}</div>
-          </div>
-        `;
-      }
-      div.innerHTML = `
-        <div class="avatar user-av">USER</div>
-        <div class="bubble user-bubble">
-          ${escapeHtml(text)}
-          ${attachHtml}
-        </div>
-      `;
-      chatFeed.appendChild(div);
-      scrollToBottom();
-    }
-
-    function appendBotBubble(text, agent, ticketId, orderId) {
-      const div = document.createElement('div');
-      div.className = 'message-row bot';
-      let meta = agent ? `<span class="agent-tag">${agent}</span>` : '';
-      if (ticketId) meta += ` <span style="font-size:10px; color:#10b981; margin-left:4px;">Ticket: ${ticketId}</span>`;
-      if (orderId) meta += ` <span style="font-size:10px; color:#60a5fa; margin-left:4px;">Order: ${orderId}</span>`;
-
-      div.innerHTML = `
-        <div class="avatar bot-av">SD</div>
-        <div>
-          <div class="bubble bot-bubble">${formatMarkdown(text)}</div>
-          <div class="bubble-meta">${meta}</div>
-        </div>
-      `;
-      chatFeed.appendChild(div);
-      scrollToBottom();
-    }
-
-    function appendBlockedBubble(rejectionText) {
-      const div = document.createElement('div');
-      div.className = 'message-row bot';
-      div.innerHTML = `
-        <div class="avatar sec-av">SEC</div>
-        <div>
-          <div class="blocked-card">
-            <strong>Security Policy Intercept</strong><br>
-            ${escapeHtml(rejectionText)}
-          </div>
-          <div class="bubble-meta"><span class="agent-tag" style="background:#450a0a; color:#f87171;">Security Policy</span></div>
-        </div>
-      `;
-      chatFeed.appendChild(div);
-      scrollToBottom();
-    }
-
-    function appendHitlBubble(data) {
-      const interrupt = data.interrupt_data || {};
-      const cardId = 'hitl-' + Date.now();
-      const div = document.createElement('div');
-      div.className = 'message-row bot';
-
-      div.innerHTML = `
-        <div class="avatar mgr-av">MGR</div>
-        <div>
-          <div class="hitl-card" id="${cardId}">
-            <div class="hitl-header">
-              <span>Authorization Required: Manager Sign-off</span>
-            </div>
-            <div class="hitl-body">
-              ${escapeHtml(interrupt.message || data.response)}
-            </div>
-            <div class="hitl-details">
-              <div>Order ID: <span>${escapeHtml(interrupt.order_id || 'N/A')}</span></div>
-              <div>Amount: <span style="color:#f87171;">$${(interrupt.amount || 0).toFixed(2)}</span></div>
-              <div style="grid-column: span 2;">Reason: <span>${escapeHtml(interrupt.reason || 'Not specified')}</span></div>
-            </div>
-            ${interrupt.image_url ? `
-              <div style="margin: 10px 0; background:rgba(0,0,0,0.3); padding:8px; border-radius:6px; border:1px solid rgba(245, 158, 11, 0.25);">
-                <div style="font-size:11px; color:#fde68a; font-weight:600; margin-bottom:6px; text-transform:uppercase;">Customer Attached Photo Evidence:</div>
-                <a href="${interrupt.image_url}" target="_blank">
-                  <img src="${interrupt.image_url}" alt="Damage Proof Evidence" style="max-height:160px; max-width:100%; border-radius:4px; border:1px solid #78350f; display:block;">
-                </a>
-              </div>
-            ` : ''}
-            <input type="text" class="hitl-input" id="feedback-${cardId}" placeholder="Manager feedback notes (optional)..." value="Approved per store policy">
-            <div class="hitl-actions">
-              <button class="hitl-btn approve" onclick="resolveHitl('${cardId}', 'approve')">Approve Refund</button>
-              <button class="hitl-btn reject" onclick="resolveHitl('${cardId}', 'reject')">Reject Refund</button>
-            </div>
-          </div>
-          <div class="bubble-meta"><span class="agent-tag" style="background:#451a03; color:#fde047;">Refund Agent (Pending Review)</span></div>
-        </div>
-      `;
-      chatFeed.appendChild(div);
-      scrollToBottom();
-    }
-
-    async function resolveHitl(cardId, action) {
-      const card = document.getElementById(cardId);
-      const feedbackInput = document.getElementById(`feedback-${cardId}`);
-      const feedback = feedbackInput ? feedbackInput.value : '';
-
-      card.innerHTML = `<div style="color:#fef3c7; padding:8px; font-size:12px;">Processing decision: <strong>${action.toUpperCase()}</strong>...</div>`;
-
+    async function loadUnreadNotifications() {
       try {
-        const res = await fetch('/api/resume', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            thread_id: currentThreadId,
-            action: action,
-            feedback: feedback
-          })
-        });
-
+        const res = await fetch('/api/notifications', { credentials: 'same-origin' });
+        if (!res.ok) return;
         const data = await res.json();
-        card.innerHTML = `
-          <div style="color:${action === 'approve' ? '#86efac' : '#fca5a5'}; font-size:12px; font-weight:600;">
-            ${action === 'approve' ? 'Decision Recorded: Manager Approved Refund' : 'Decision Recorded: Manager Rejected Refund (Dispute Ticket Filed)'}
-          </div>
-        `;
-        appendBotBubble(data.response, 'human_approval', data.ticket_id, data.order_id);
-      } catch (err) {
-        card.innerHTML = `<div style="color:#f87171; font-size:12px;">Failed to resume: ${err.message}</div>`;
-      }
-    }
-
-    function appendTypingIndicator() {
-      const div = document.createElement('div');
-      div.className = 'message-row bot';
-      div.id = 'typingIndicator';
-      div.innerHTML = `
-        <div class="avatar bot-av">SD</div>
-        <div class="bubble bot-bubble">
-          <div class="typing-dots">
-            <span></span><span></span><span></span>
-          </div>
-        </div>
-      `;
-      chatFeed.appendChild(div);
-      scrollToBottom();
-      return div;
-    }
-
-    function scrollToBottom() {
-      chatFeed.scrollTop = chatFeed.scrollHeight;
-    }
-
-    function escapeHtml(text) {
-      if (!text) return '';
-      return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    }
-
-    function formatMarkdown(text) {
-      if (!text) return '';
-      let escaped = escapeHtml(text);
-      escaped = escaped.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-      escaped = escaped.replace(/`([^`]+)`/g, '<code style="background:#111827; padding:2px 5px; border-radius:4px; font-family:monospace; color:#93c5fd;">$1</code>');
-      escaped = escaped.replace(/\n/g, '<br>');
-      return escaped;
-    }
-
-    // --- MANAGER REVIEW QUEUE (BACKOFFICE MODAL) ---
-    function openManagerDesk() {
-      document.getElementById('managerModal').style.display = 'flex';
-      loadManagerTickets();
-    }
-
-    function closeManagerDesk() {
-      document.getElementById('managerModal').style.display = 'none';
-    }
-
-    async function loadManagerTickets() {
-      const container = document.getElementById('managerQueueList');
-      container.innerHTML = '<div style="color:#8b9bb4; font-size:12px;">Loading tickets from database...</div>';
-
-      try {
-        const res = await fetch('/api/tickets');
-        const tickets = await res.json();
-
-        if (!tickets || tickets.length === 0) {
-          container.innerHTML = '<div style="color:#8b9bb4; font-size:12px; padding:20px; text-align:center;">No open tickets found in queue.</div>';
-          return;
+        const unread = (data.notifications || []).filter((n) => !n.is_read).reverse();
+        for (const n of unread) {
+          appendBotBubble(n.message, 'stock_alert', null, null, null);
+          fetch(`/api/notifications/${encodeURIComponent(n.notification_id)}/read`, {
+            method: 'POST',
+            credentials: 'same-origin'
+          }).catch(() => {});
         }
-
-        container.innerHTML = '';
-        tickets.slice().reverse().forEach(t => {
-          const isResolved = t.status.toLowerCase().includes('resolved');
-          const isPending = t.status.toLowerCase().includes('review') || t.status.toLowerCase().includes('open');
-          
-          const card = document.createElement('div');
-          card.style.cssText = 'background:#1c2533; border:1px solid #283548; border-radius:8px; padding:14px; display:flex; flex-direction:column; gap:8px;';
-
-          let imageHtml = '';
-          if (t.image_url) {
-            imageHtml = `
-              <div style="margin-top:6px;">
-                <div style="font-size:10px; color:#fde68a; font-weight:700; text-transform:uppercase; margin-bottom:4px;">Submitted Photographic Proof:</div>
-                <a href="${t.image_url}" target="_blank">
-                  <img src="${t.image_url}" alt="Damage Proof" style="max-height:140px; max-width:100%; border-radius:4px; border:1px solid #b45309; object-fit:cover;">
-                </a>
-              </div>
-            `;
-          }
-
-          let actionButtons = '';
-          if (isPending) {
-            actionButtons = `
-              <div style="display:flex; gap:8px; margin-top:8px;">
-                <button onclick="managerResolveTicket('${t.ticket_id}', 'approve')" style="background:#059669; color:#fff; border:none; padding:6px 14px; border-radius:4px; font-size:12px; font-weight:600; cursor:pointer;">Approve Refund</button>
-                <button onclick="managerResolveTicket('${t.ticket_id}', 'reject')" style="background:#dc2626; color:#fff; border:none; padding:6px 14px; border-radius:4px; font-size:12px; font-weight:600; cursor:pointer;">Reject Claim</button>
-              </div>
-            `;
-          } else {
-            actionButtons = `
-              <div style="font-size:11px; color:#10b981; font-weight:600; margin-top:6px;">${escapeHtml(t.status)}</div>
-            `;
-          }
-
-          card.innerHTML = `
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span style="font-family:'JetBrains Mono', monospace; font-size:12px; font-weight:700; color:#3b82f6;">${escapeHtml(t.ticket_id)}</span>
-              <span style="font-size:10.5px; background:${isResolved ? '#064e3b' : '#451a03'}; color:${isResolved ? '#6ee7b7' : '#fde047'}; padding:2px 8px; border-radius:10px; font-weight:600;">${escapeHtml(t.status)}</span>
-            </div>
-            <div style="font-size:12.5px; color:#f0f4f8;">${escapeHtml(t.summary)}</div>
-            <div style="font-size:11px; color:#8b9bb4;">
-              Category: <span style="color:#cbd5e1;">${escapeHtml(t.category)}</span> | Priority: <span style="color:#cbd5e1;">${escapeHtml(t.priority)}</span> | SLA: <span style="color:#cbd5e1;">${t.sla_hours}h</span>
-              ${t.order_id ? ` | Order: <span style="color:#60a5fa; font-weight:600;">${escapeHtml(t.order_id)}</span>` : ''}
-            </div>
-            ${imageHtml}
-            ${actionButtons}
-          `;
-          container.appendChild(card);
-        });
-      } catch (err) {
-        container.innerHTML = `<div style="color:#f87171; font-size:12px;">Failed to load tickets: ${err.message}</div>`;
-      }
+      } catch (_) {}
     }
 
-    async function managerResolveTicket(ticketId, action) {
-      const feedback = prompt(
-        action === 'approve' ? 'Optional manager approval notes:' : 'Reason for rejection:',
-        action === 'approve' ? 'Approved after photographic inspection' : 'Damage not covered per policy'
-      );
-      if (feedback === null) return;
+    document.getElementById('btnNewChat').addEventListener('click', () => {
+      startNewConversation(false);
+      sidebarCtrl.close();
+    });
 
-      try {
-        const res = await fetch(`/api/tickets/${ticketId}/resolve`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: action, feedback: feedback })
-        });
-        if (!res.ok) {
-          const errData = await res.json();
-          alert('Failed to resolve: ' + (errData.detail || 'Error'));
-          return;
-        }
-        loadManagerTickets();
-      } catch (err) {
-        alert('Resolution error: ' + err.message);
-      }
-    }
+    loadSessionInfo();
+    loadOrdersCatalog();
+    loadHandoffs();
+    startNewConversation(true);
+    loadUnreadNotifications();
   </script>
 </body>
 </html>

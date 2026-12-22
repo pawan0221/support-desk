@@ -8,8 +8,9 @@ File upload router for damaged product photographic evidence.
 import os
 import uuid
 from pathlib import Path
-from fastapi import APIRouter, UploadFile, File, HTTPException, status
+from fastapi import APIRouter, Depends, UploadFile, File, HTTPException, status
 from pydantic import BaseModel
+from src.auth import SessionUser, require_authenticated
 
 router = APIRouter(prefix="/api/upload", tags=["Uploads"])
 
@@ -26,7 +27,10 @@ class UploadResponse(BaseModel):
 
 
 @router.post("", response_model=UploadResponse)
-async def upload_proof(file: UploadFile = File(...)):
+async def upload_proof(
+    file: UploadFile = File(...),
+    _user: SessionUser = Depends(require_authenticated),
+):
     """
     Receives customer photo evidence for damaged goods claims.
     Saves the file to local uploads directory and returns the public asset URL.

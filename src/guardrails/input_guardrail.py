@@ -35,7 +35,8 @@ Evaluate the incoming user message:
 
 DOMAIN BOUNDARY:
 - ALLOWED:
-  * Questions about orders, packages, shipping, deliveries, returns, refunds, store policies, warranties, technical complaints, asking to speak to support.
+  * Questions about orders, packages, shipping, deliveries, returns, return labels, return tracking, missing items, refunds, store policies, warranties, FAQs, technical complaints, scheduling callbacks, SMS order updates, asking to speak to support, or translating customer service replies.
+  * Product catalog questions: product details, prices, sizes, specifications, comparing two products side by side, checking stock/availability/restock dates, and subscribing to back-in-stock alerts.
   * Submitting, uploading, or referencing photos, images, screenshots, receipts, or attached evidence for damaged items or return claims. Our system fully supports and requires photographic evidence processing!
   * Standard polite greetings and conversational follow-ups (e.g. "hi", "hello", "yes", "no", "sure", "okay", "correct", "confirm", "that's right", or confirming an order ID).
 - BLOCKED:

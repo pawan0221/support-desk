@@ -8,8 +8,9 @@ load_dotenv()
 def get_llm(temperature: float = 0.0) -> ChatOpenAI:
     """
     Initializes and returns the ChatOpenAI client.
-    Uses gpt-4o-mini by default for high speed and cost efficiency.
+    Supports OpenAI and OpenAI-compatible providers (such as Groq via OPENAI_BASE_URL).
     """
+    load_dotenv(override=True)
     api_key = os.getenv("OPENAI_API_KEY")
     if not api_key or api_key == "your_openai_api_key_here":
         raise ValueError(
@@ -18,8 +19,16 @@ def get_llm(temperature: float = 0.0) -> ChatOpenAI:
         )
     
     model = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
-    return ChatOpenAI(
-        model=model,
-        temperature=temperature,
-        api_key=api_key,
-    )
+    base_url = os.getenv("OPENAI_BASE_URL")
+    if not base_url and api_key.startswith("gsk_"):
+        base_url = "https://api.groq.com/openai/v1"
+
+    kwargs = {
+        "model": model,
+        "temperature": temperature,
+        "api_key": api_key,
+    }
+    if base_url:
+        kwargs["base_url"] = base_url
+
+    return ChatOpenAI(**kwargs)
